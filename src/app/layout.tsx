@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { APP_DESCRIPTION, APP_NAME, APP_TAGLINE } from "@/constants";
@@ -33,7 +34,11 @@ export default function RootLayout({
     >
       <body className="bg-background text-foreground flex min-h-full flex-col font-sans">
         <TooltipProvider delay={200}>
-          <Header />
+          <Suspense
+            fallback={<div className="border-border/60 h-16 border-b" />}
+          >
+            <Header />
+          </Suspense>
           <main className="flex-1">{children}</main>
           <Footer />
         </TooltipProvider>

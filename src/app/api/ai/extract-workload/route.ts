@@ -1,30 +1,36 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getServerEnv } from "@/lib/env";
-import { releaseReservedAiBudget, reserveDailyAiBudget } from "@/lib/ai/budget";
+import {
+  releaseSharedReservedAiBudget,
+  reserveSharedDailyAiBudget,
+} from "@/lib/ai/budget";
 import {
   AiExtractionError,
   extractWorkloadWithGemini,
 } from "@/lib/ai/extract-workload";
-import { checkAiRateLimit } from "@/lib/ai/rate-limit";
+import { checkSharedRateLimit } from "@/lib/ai/rate-limit";
+import { getServerEnv } from "@/lib/env";
+import {
+  PayloadTooLargeError,
+  getClientIp,
+  readJsonWithMaxBytes,
+} from "@/lib/security/request-guards";
 import { AiIntakeRequestSchema } from "@/lib/validations/ai-intake";
 
-function getClientIp(request: NextRequest): string {
-  const forwarded = request.headers.get("x-forwarded-for");
-  if (forwarded) {
-    const firstIp = forwarded.split(",")[0]?.trim();
-    if (firstIp) return firstIp;
-  }
-  const realIp = request.headers.get("x-real-ip")?.trim();
-  if (realIp) return realIp;
-  return "anonymous-local";
-}
+const MAX_AI_BODY_BYTES = 32 * 1024; // 32 KB
+const ONE_MINUTE_MS = 60_000;
 
 export async function POST(request: NextRequest) {
   const env = getServerEnv();
   const clientIp = getClientIp(request);
 
-  // 1. Server-side rate limiting
-  const rateLimit = checkAiRateLimit(clientIp, env.AI_RATE_LIMIT_PER_MINUTE);
+  // 1. Shared server-side rate limiting
+  const rateLimit = await checkSharedRateLimit({
+    scope: "ai",
+    clientIp,
+    limit: env.AI_RATE_LIMIT_PER_MINUTE,
+    windowMs: ONE_MINUTE_MS,
+  });
+
   if (!rateLimit.allowed) {
     return NextResponse.json(
       {
@@ -42,11 +48,17 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  // 2. Parse & validate request body
+  // 2. Enforce max request body size & parse JSON
   let body: unknown;
   try {
-    body = await request.json();
-  } catch {
+    body = await readJsonWithMaxBytes(request, MAX_AI_BODY_BYTES);
+  } catch (err) {
+    if (err instanceof PayloadTooLargeError) {
+      return NextResponse.json(
+        { error: { code: "PAYLOAD_TOO_LARGE", message: err.message } },
+        { status: 413 }
+      );
+    }
     return NextResponse.json(
       {
         error: {
@@ -74,14 +86,14 @@ export async function POST(request: NextRequest) {
   }
 
   // 3. Enforce hard daily AI spending limit
-  const budget = reserveDailyAiBudget(env.AI_DAILY_BUDGET_USD);
+  const budget = await reserveSharedDailyAiBudget(env.AI_DAILY_BUDGET_USD);
   if (!budget.allowed) {
     return NextResponse.json(
       {
         error: {
           code: "BUDGET_EXHAUSTED",
           message:
-            "Daily AI extraction budget has been reached. Please use the manual workload form below.",
+            "Daily AI extraction budget has been reached. AI extraction is temporarily disabled—please use the manual workload form below.",
         },
       },
       { status: 429 }
@@ -98,9 +110,8 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({ data: extraction }, { status: 200 });
   } catch (err) {
-    // Release reservation if call never ran (e.g. missing API key)
     if (err instanceof AiExtractionError && err.code === "AI_NOT_CONFIGURED") {
-      releaseReservedAiBudget();
+      await releaseSharedReservedAiBudget();
     }
 
     if (err instanceof AiExtractionError) {

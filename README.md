@@ -91,3 +91,19 @@ Open [http://localhost:3000](http://localhost:3000) in your browser.
 | `npm run db:generate`  | Generate Prisma Client                   |
 | `npm run db:push`      | Push Prisma schema to PostgreSQL         |
 | `npm run db:studio`    | Open Prisma Studio                       |
+
+## Abuse Protection & Environment Limits
+
+- `AI_DAILY_BUDGET_USD` (default `1.00`): Hard daily UTC spending cap for Gemini workload extraction. When exhausted, AI extraction is disabled and users continue with the manual form.
+- `AI_RATE_LIMIT_PER_MINUTE` (default `10`): Per-IP sliding-window limit on `/api/ai/extract-workload`.
+- `LEAD_RATE_LIMIT_PER_15M` (default `5`): Per-IP rate limit on `/api/reports/save`.
+- `RESEND_API_KEY` & `RESEND_FROM_EMAIL`: Server-only credentials for sending saved report summaries via Resend.
+
+## Public Report URLs & Social Sharing
+
+Saved reports are accessible via `/report/[reportId]` with:
+
+- Read-only sanitized cost breakdowns and workload summaries (zero lead PII exposed).
+- Dynamic `1200x630` Open Graph PNG cards generated at `/report/[reportId]/opengraph-image`.
+- Canonical URLs, Open Graph, and Twitter/X `summary_large_image` metadata.
+- Copy-link and native Web Share controls.

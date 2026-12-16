@@ -65,3 +65,96 @@ model ModelPricing {
   @@index([providerId])
   @@index([qualityTier])
 }
+
+// ============================================================================
+// Workload Reports, Leads & Transactional Email Delivery
+// ============================================================================
+
+model WorkloadReport {
+  id                      String          @id @default(cuid())
+  shareId                 String          @unique @default(cuid())
+  inputHash               String
+  currentMonthlyCostUsd   Decimal         @db.Decimal(12, 2)
+  optimizedMonthlyCostUsd Decimal         @db.Decimal(12, 2)
+  monthlySavingsUsd       Decimal         @db.Decimal(12, 2)
+  annualSavingsUsd        Decimal         @db.Decimal(12, 2)
+  savingsPercentage       Decimal         @db.Decimal(6, 2)
+  status                  String
+  optimizationBreakdown   Json
+  pricingVersion          String
+  lines                   WorkloadLine[]
+  leads                   Lead[]
+  emailDeliveries         EmailDelivery[]
+  createdAt               DateTime        @default(now())
+
+  @@index([createdAt])
+  @@index([inputHash])
+}
+
+model WorkloadLine {
+  id                 String         @id @default(cuid())
+  reportId           String
+  report             WorkloadReport @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  label              String
+  provider           String
+  model              String
+  monthlyRequests    Int
+  avgInputTokens     Int
+  avgOutputTokens    Int
+  taskType           String
+  qualityRequirement String
+  repeatedPrefixPct  Decimal        @db.Decimal(5, 2)
+  batchablePct       Decimal        @db.Decimal(5, 2)
+  createdAt          DateTime       @default(now())
+
+  @@index([reportId])
+}
+
+model Lead {
+  id               String         @id @default(cuid())
+  email            String
+  companyName      String?
+  role             String?
+  monthlySpendBand String?
+  reportId         String
+  report           WorkloadReport @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  createdAt        DateTime       @default(now())
+
+  @@unique([email, reportId])
+  @@index([email])
+  @@index([reportId])
+  @@index([createdAt])
+}
+
+model EmailDelivery {
+  id                String         @id @default(cuid())
+  reportId          String
+  report            WorkloadReport @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  recipientEmail    String
+  status            String
+  providerMessageId String?
+  errorMessage      String?
+  createdAt         DateTime       @default(now())
+  updatedAt         DateTime       @updatedAt
+
+  @@index([reportId])
+  @@index([status])
+}
+
+// ============================================================================
+// Shared Abuse Protection & Daily AI Budget (Serverless-safe)
+// ============================================================================
+
+model RateLimitCounter {
+  key       String   @id
+  count     Int      @default(0)
+  expiresAt DateTime
+
+  @@index([expiresAt])
+}
+
+model AiDailyBudget {
+  utcDate   String   @id
+  spentUsd  Decimal  @default(0) @db.Decimal(10, 6)
+  updatedAt DateTime @updatedAt
+}

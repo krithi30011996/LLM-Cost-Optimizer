@@ -10,6 +10,7 @@ import {
   RotateCcw,
   Sparkles,
 } from "lucide-react";
+import type { OptimizationReport } from "@/lib/calculations/types";
 import type { AiExtractionResponse } from "@/lib/validations/ai-intake";
 import {
   WorkloadFormSchema,
@@ -17,6 +18,7 @@ import {
   type WorkloadFormValues,
   type WorkloadLine,
 } from "@/lib/validations/workload";
+import type { ApiResponse } from "@/types";
 import { useLocalStorage } from "@/hooks/use-local-storage";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -27,6 +29,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { OptimizationResults } from "@/components/results/optimization-results";
 import { AiIntakePanel } from "@/components/workload/ai-intake-panel";
 import {
   WorkloadLineCard,
@@ -71,6 +74,9 @@ export function WorkloadAnalyzer() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [confirmedAt, setConfirmedAt] = useState<string | null>(null);
   const [aiSummary, setAiSummary] = useState<string | null>(null);
+  const [optimizationReport, setOptimizationReport] =
+    useState<OptimizationReport | null>(null);
+  const [confirmedLines, setConfirmedLines] = useState<WorkloadLine[]>([]);
 
   const hasUnconfirmedAiLines = useMemo(
     () => formState.lines.some((l) => l.aiMeta && !l.aiMeta.confirmed),
@@ -214,22 +220,38 @@ export function WorkloadAnalyzer() {
       }
 
       // Explicit user confirmation gate: mark AI-extracted lines as confirmed
-      setFormState((prev) => ({
-        lines: prev.lines.map((line) =>
-          line.aiMeta
-            ? {
-                ...line,
-                aiMeta: {
-                  ...line.aiMeta,
-                  uncertainFields: [],
-                  confirmed: true,
-                },
-              }
-            : line
-        ),
-      }));
+      const nextConfirmedLines = formState.lines.map((line) =>
+        line.aiMeta
+          ? {
+              ...line,
+              aiMeta: {
+                ...line.aiMeta,
+                uncertainFields: [],
+                confirmed: true,
+              },
+            }
+          : line
+      );
 
+      setFormState({ lines: nextConfirmedLines });
+      setConfirmedLines(result.data.lines);
       setConfirmedAt(new Date().toLocaleTimeString());
+
+      try {
+        const res = await fetch("/api/optimize", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ lines: result.data.lines }),
+        });
+        if (res.ok) {
+          const payload = (await res.json()) as ApiResponse<OptimizationReport>;
+          if (payload.data) {
+            setOptimizationReport(payload.data);
+          }
+        }
+      } catch {
+        // Confirmation still succeeds; results panel is omitted if /api/optimize is unreachable
+      }
     } finally {
       setIsSubmitting(false);
     }
@@ -362,8 +384,8 @@ export function WorkloadAnalyzer() {
                 Workload profile confirmed &amp; validated ({confirmedAt})
               </p>
               <p className="text-xs opacity-90">
-                All {formState.lines.length} workload line(s) are confirmed,
-                validated, and ready for the Phase 5 cost engine.
+                All {formState.lines.length} workload line(s) are confirmed and
+                validated.
               </p>
             </div>
           </div>
@@ -437,6 +459,13 @@ export function WorkloadAnalyzer() {
           </Button>
         </div>
       </form>
+
+      {optimizationReport && confirmedLines.length > 0 && (
+        <OptimizationResults
+          report={optimizationReport}
+          lines={confirmedLines}
+        />
+      )}
     </div>
   );
 }

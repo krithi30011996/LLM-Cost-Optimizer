@@ -133,3 +133,32 @@ Each workload line is processed through six strict sequential steps, where each 
 - **Monetary Precision:** Intermediate calculations use unrounded IEEE-754 floating-point numbers (`USD`), rounding to 2 decimal places (`roundUsd`) only at final report aggregation.
 - **Meterline 20% Discount:** Explicitly disclosed in `OptimizationReport.assumptions` as an assignment assumption, not a verified provider rate.
 - **Honest Results Threshold:** Workloads with `< $50/month` total potential savings are flagged as `already_optimized` and recommend price-drop alerts instead of forced downgrades. Workloads exceeding `$1,000/month` in savings highlight Meterline's committed capacity offering.
+
+---
+
+## 9. Lead Capture, Report Storage & Abuse Protection (Phase 6)
+
+### Persistence & Email Delivery
+
+- **Schema (`prisma/schema.prisma`)**: `WorkloadReport` (with unique `shareId`, `inputHash`, server-computed costs, and `optimizationBreakdown` JSON snapshot), `WorkloadLine`, `Lead`, and `EmailDelivery`.
+- **Server-Side Recalculation**: `POST /api/reports/save` never accepts client-computed costs or savings; it re-runs `runOptimizationEngine(lines)` on the server before persisting.
+- **Duplicate Handling**: A SHA-256 `inputHash` of `(email, canonicalLines)` deduplicates repeated submissions, returning the existing `shareId` without spamming emails.
+- **Resilient Resend Delivery (`src/lib/email/send-report-email.ts`)**: Sends a branded HTML/text report summary with a link to `/reports/[shareId]`. Email failures are logged in `EmailDelivery` (`status: "failed"`) without rolling back the saved report.
+
+### Rate Limits, Body Caps & Daily AI Budget
+
+- **Shared Serverless Store**: `RateLimitCounter` and `AiDailyBudget` tables in PostgreSQL provide shared rate-limit and budget enforcement across Vercel serverless instances (with automatic in-memory fallback when `DATABASE_URL` is unset).
+- **Configured Limits**:
+  - **AI Extraction (`/api/ai/extract-workload`)**: `AI_RATE_LIMIT_PER_MINUTE` (default `10` requests/min per IP), `32 KB` max body size, `15s` timeout, and `AI_DAILY_BUDGET_USD` (default `$1.00`/UTC day).
+  - **Lead & Report Submission (`/api/reports/save`)**: `LEAD_RATE_LIMIT_PER_15M` (default `5` submissions per 15 minutes per IP) and `64 KB` max body size.
+  - **Optimization (`/api/optimize`)**: `64 KB` max body size and strict Zod validation.
+- **Budget Exhaustion Behavior**: Once `AiDailyBudget.spentUsd` reaches `AI_DAILY_BUDGET_USD`, `/api/ai/extract-workload` returns `429 BUDGET_EXHAUSTED`, the UI disables further AI extraction requests with a clear notice, and the manual workload form remains fully functional.
+
+---
+
+## 10. Public Report Sharing & Dynamic Open Graph Images (Phase 7)
+
+- **Canonical Public Route (`/report/[reportId]`)**: Read-only server-rendered report page backed by `getPublicReport()` in `src/lib/reports/get-public-report.ts`. Legacy `/reports/[shareId]` links redirect cleanly to `/report/[reportId]`.
+- **Strict Public/Private Separation**: `getPublicReport()` validates the report ID format (`^[a-zA-Z0-9_-]{6,64}$`), returns `404` for invalid/missing IDs, and explicitly omits `Lead` PII (`email`, `companyName`, `role`, `monthlySpendBand`), `EmailDelivery`, `inputHash`, and internal primary keys.
+- **Dynamic Open Graph Image (`src/app/report/[reportId]/opengraph-image.tsx`)**: Generates a `1200x630` PNG card via Next.js `ImageResponse` displaying TokenWise branding, projected monthly/annual savings, and current vs. optimized monthly spend (returning `404` if the report does not exist—never synthetic data).
+- **Social Metadata & Sharing**: `generateMetadata` configures Open Graph (`article`), Twitter/X `summary_large_image` cards, and canonical URLs. `ShareReportBar` provides one-click **Copy Report Link** and native `navigator.share` support.

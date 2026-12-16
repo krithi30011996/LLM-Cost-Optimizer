@@ -12,6 +12,7 @@ const serverEnvSchema = z.object({
   GEMINI_MODEL: z.string().min(1).default("gemini-2.5-flash"),
   AI_DAILY_BUDGET_USD: z.coerce.number().positive().default(1.0),
   AI_RATE_LIMIT_PER_MINUTE: z.coerce.number().int().positive().default(10),
+  LEAD_RATE_LIMIT_PER_15M: z.coerce.number().int().positive().default(5),
   RESEND_API_KEY: z.string().min(1, "RESEND_API_KEY is required").optional(),
   RESEND_FROM_EMAIL: z.string().email().optional(),
   NEXT_PUBLIC_APP_URL: z.string().url().default("http://localhost:3000"),

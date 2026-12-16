@@ -30,10 +30,12 @@ export function AiIntakePanel({ onExtracted }: AiIntakePanelProps) {
   const [description, setDescription] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [isBudgetExhausted, setIsBudgetExhausted] = useState(false);
 
   const trimmedLength = description.trim().length;
 
   const handleAnalyze = async () => {
+    if (isBudgetExhausted) return;
     setError(null);
 
     if (trimmedLength < AI_INTAKE_MIN_CHARS) {
@@ -55,6 +57,9 @@ export function AiIntakePanel({ onExtracted }: AiIntakePanelProps) {
         (await response.json()) as ApiResponse<AiExtractionResponse>;
 
       if (!response.ok || !payload.data) {
+        if (payload.error?.code === "BUDGET_EXHAUSTED") {
+          setIsBudgetExhausted(true);
+        }
         setError(
           payload.error?.message ??
             "Could not extract workloads. You can continue using the manual workload form below."
@@ -162,10 +167,12 @@ export function AiIntakePanel({ onExtracted }: AiIntakePanelProps) {
           <Button
             type="button"
             onClick={handleAnalyze}
-            disabled={isLoading}
+            disabled={isLoading || isBudgetExhausted}
             className="gap-2"
           >
-            {isLoading ? (
+            {isBudgetExhausted ? (
+              <>Daily AI Budget Reached</>
+            ) : isLoading ? (
               <>
                 <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
                 Extracting Workloads...
