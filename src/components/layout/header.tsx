@@ -1,27 +1,119 @@
+"use client";
+
+import { useState } from "react";
 import Link from "next/link";
-import { Sparkles } from "lucide-react";
-import { APP_NAME, APP_TAGLINE } from "@/constants";
-import { Badge } from "@/components/ui/badge";
+import { usePathname } from "next/navigation";
+import { ArrowRight, Menu, Sparkles, X } from "lucide-react";
+import { APP_NAME } from "@/constants";
+import { buttonVariants } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+
+const NAV_LINKS = [
+  { href: "/#how-it-works", label: "How It Works" },
+  { href: "/#features", label: "Features" },
+  { href: "/#example-savings", label: "Sample Breakdown" },
+  { href: "/#faq", label: "FAQ" },
+] as const;
 
 export function Header() {
+  const pathname = usePathname();
+  const [mobileOpen, setMobileOpen] = useState(false);
+
   return (
-    <header className="border-border/60 bg-background/95 supports-[backdrop-filter]:bg-background/60 sticky top-0 z-40 w-full border-b backdrop-blur">
+    <header className="border-border/60 bg-background/85 supports-[backdrop-filter]:bg-background/70 sticky top-0 z-40 w-full border-b backdrop-blur-md">
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
-        <Link href="/" className="flex items-center gap-2.5">
-          <div className="bg-primary text-primary-foreground flex h-8 w-8 items-center justify-center rounded-lg">
-            <Sparkles className="h-4 w-4" />
+        <Link
+          href="/"
+          className="focus-visible:ring-ring flex items-center gap-2.5 rounded-md focus-visible:ring-2 focus-visible:outline-none"
+        >
+          <div className="bg-primary text-primary-foreground flex h-8 w-8 items-center justify-center rounded-lg shadow-xs">
+            <Sparkles className="h-4 w-4" aria-hidden="true" />
           </div>
-          <div className="flex items-baseline gap-2">
-            <span className="text-lg font-semibold tracking-tight">
-              {APP_NAME}
-            </span>
-            <span className="text-muted-foreground hidden text-xs sm:inline">
-              {APP_TAGLINE}
-            </span>
-          </div>
+          <span className="text-lg font-semibold tracking-tight">
+            {APP_NAME}
+          </span>
         </Link>
-        <Badge variant="secondary">Phase 1 · Architecture Ready</Badge>
+
+        <nav
+          aria-label="Primary navigation"
+          className="hidden items-center gap-6 md:flex"
+        >
+          {NAV_LINKS.map((link) => (
+            <Link
+              key={link.href}
+              href={link.href}
+              className="text-muted-foreground hover:text-foreground text-sm font-medium transition-colors"
+            >
+              {link.label}
+            </Link>
+          ))}
+        </nav>
+
+        <div className="hidden items-center gap-3 md:flex">
+          <Link
+            href="/analyze"
+            className={cn(
+              "text-sm font-medium transition-colors",
+              pathname === "/analyze"
+                ? "text-foreground"
+                : "text-muted-foreground hover:text-foreground"
+            )}
+          >
+            Workload Analyzer
+          </Link>
+          <Link
+            href="/analyze"
+            className={cn(buttonVariants({ size: "sm" }), "gap-1.5 shadow-xs")}
+          >
+            Analyze My AI Costs
+            <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+          </Link>
+        </div>
+
+        <button
+          type="button"
+          className="text-muted-foreground hover:text-foreground hover:border-border inline-flex h-9 w-9 items-center justify-center rounded-md border border-transparent md:hidden"
+          aria-label={
+            mobileOpen ? "Close navigation menu" : "Open navigation menu"
+          }
+          aria-expanded={mobileOpen}
+          onClick={() => setMobileOpen((prev) => !prev)}
+        >
+          {mobileOpen ? (
+            <X className="h-5 w-5" aria-hidden="true" />
+          ) : (
+            <Menu className="h-5 w-5" aria-hidden="true" />
+          )}
+        </button>
       </div>
+
+      {mobileOpen && (
+        <div className="border-border/60 bg-background border-t px-4 py-4 md:hidden">
+          <nav aria-label="Mobile navigation" className="flex flex-col gap-3">
+            {NAV_LINKS.map((link) => (
+              <Link
+                key={link.href}
+                href={link.href}
+                onClick={() => setMobileOpen(false)}
+                className="text-muted-foreground hover:text-foreground py-1 text-sm font-medium"
+              >
+                {link.label}
+              </Link>
+            ))}
+            <Link
+              href="/analyze"
+              onClick={() => setMobileOpen(false)}
+              className={cn(
+                buttonVariants({ size: "sm" }),
+                "mt-2 w-full gap-1.5"
+              )}
+            >
+              Analyze My AI Costs
+              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+            </Link>
+          </nav>
+        </div>
+      )}
     </header>
   );
 }

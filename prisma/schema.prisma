@@ -1,8 +1,6 @@
 // This is your Prisma schema file,
 // learn more about it in the docs: https://pris.ly/d/prisma-schema
 
-// Get a free hosted Postgres database in seconds: `npx create-db`
-
 generator client {
   provider = "prisma-client"
   output   = "../src/generated/prisma"
@@ -10,4 +8,60 @@ generator client {
 
 datasource db {
   provider = "postgresql"
+}
+
+// ============================================================================
+// Model Pricing Catalog (kept separate from user workload reports)
+// ============================================================================
+
+model ProviderCatalog {
+  id                 String         @id
+  name               String
+  description        String
+  officialPricingUrl String
+  models             ModelPricing[]
+  createdAt          DateTime       @default(now())
+  updatedAt          DateTime       @updatedAt
+}
+
+model ModelPricing {
+  id                     String          @id
+  providerId             String
+  provider               ProviderCatalog @relation(fields: [providerId], references: [id], onDelete: Cascade)
+  name                   String
+  contextWindow          Int
+
+  // Standard token rates (USD per 1M tokens)
+  inputPricePer1M        Decimal         @db.Decimal(10, 6)
+  outputPricePer1M       Decimal         @db.Decimal(10, 6)
+
+  // Prompt / Context Caching (nullable prices distinguish unsupported vs $0)
+  cachingSupported       Boolean         @default(false)
+  cacheReadPricePer1M    Decimal?        @db.Decimal(10, 6)
+  cacheWrite5mPricePer1M Decimal?        @db.Decimal(10, 6)
+  cacheWrite1hPricePer1M Decimal?        @db.Decimal(10, 6)
+  cachingNotes           String?
+
+  // Batch API
+  batchSupported         Boolean         @default(false)
+  batchInputPricePer1M   Decimal?        @db.Decimal(10, 6)
+  batchOutputPricePer1M  Decimal?        @db.Decimal(10, 6)
+  batchDiscountPercent   Int?
+  batchWindowHours       Int?
+
+  // Quality & Evaluation Metadata
+  qualityTier            String
+  reasoningCapable       Boolean         @default(false)
+  bestForTasks           String[]
+  benchmarkNotes         String
+
+  // Provenance & Verification
+  officialPricingUrl     String
+  lastVerifiedDate       DateTime
+  pricingNotes           String?
+  createdAt              DateTime        @default(now())
+  updatedAt              DateTime        @updatedAt
+
+  @@index([providerId])
+  @@index([qualityTier])
 }

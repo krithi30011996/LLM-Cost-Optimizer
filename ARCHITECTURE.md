@@ -110,3 +110,26 @@ At **10,000 reports/day** (~0.12 reports/sec average, ~1–3 reports/sec peak):
    - Dispatch emails asynchronously or return report results immediately to the UI while sending email in a non-blocking step so UI latency stays low.
 5. **Observability**:
    - Track API latency, Gemini error/timeout rates, and database query times via structured logging and Vercel Analytics.
+
+---
+
+## 8. Deterministic Cost Optimization Engine (Phase 5)
+
+All cost arithmetic, model recommendations, and savings calculations are executed deterministically in TypeScript (`src/lib/calculations/`)—never by an LLM.
+
+### Sequential Optimization Pipeline (Anti-Double-Counting)
+
+Each workload line is processed through six strict sequential steps, where each lever operates **only** on the remaining applicable cost from the prior step:
+
+1. **Baseline Monthly Cost (`costCalculationService.ts`)**: Computes exact monthly input/output tokens and unrounded USD spend from `MODEL_PRICING_CATALOG`.
+2. **Model Downgrade (`modelRecommendationService.ts`)**: Filters `MODEL_PRICING_CATALOG` by `qualityRequirement` (`frontier` -> `flagship` only; `good_enough` -> `flagship`/`mid-tier`; `cheapest` -> all tiers except `economy` for `agentic_multistep`), context window, and lower cost; selects the top 3 eligible options.
+3. **Prompt Caching (`cachingOptimizationService.ts`)**: Applies provider-specific cache read discounts and write surcharges (where supported) on the selected model, enforcing provider minimum prefix token thresholds (e.g., 1,024 tokens for OpenAI/Anthropic/Mistral, 2,048 for Gemini, 64 for DeepSeek; unsupported on Groq).
+4. **24-Hour Batch Processing (`batchOptimizationService.ts`)**: Applies provider-specific Batch API discounts strictly to the `batchablePct` share of remaining post-caching cost, leaving `realtimeRemainingCostUsd` untouched.
+5. **Routing Optimization (`routingOptimizationService.ts`)**: Routes a configurable share (default `40%` simple / `60%` complex) of **only** `realtimeRemainingCostUsd` (non-batchable traffic) to an eligible smaller model—preventing overlap with batch savings. Skipped for `"Must stay frontier"`.
+6. **Committed Capacity (`committedCapacityService.ts`)**: Applies Meterline's assumed flat `20%` discount to the remaining eligible spend.
+
+### Key Assumptions & Precision Strategy
+
+- **Monetary Precision:** Intermediate calculations use unrounded IEEE-754 floating-point numbers (`USD`), rounding to 2 decimal places (`roundUsd`) only at final report aggregation.
+- **Meterline 20% Discount:** Explicitly disclosed in `OptimizationReport.assumptions` as an assignment assumption, not a verified provider rate.
+- **Honest Results Threshold:** Workloads with `< $50/month` total potential savings are flagged as `already_optimized` and recommend price-drop alerts instead of forced downgrades. Workloads exceeding `$1,000/month` in savings highlight Meterline's committed capacity offering.
