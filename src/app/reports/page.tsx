@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { connection } from "next/server";
 import {
   ArrowRight,
   Calendar,
@@ -34,6 +35,7 @@ function formatUsd(amount: number): string {
 }
 
 async function ReportsListContent() {
+  await connection();
   let reports: Array<{
     shareId: string;
     currentMonthlyCostUsd: unknown;
