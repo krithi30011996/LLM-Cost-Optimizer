@@ -51,7 +51,7 @@ export interface GeminiClientLike {
   }>;
 }
 
-const DEFAULT_TIMEOUT_MS = 15_000;
+const DEFAULT_TIMEOUT_MS = 30_000;
 
 function createDefaultGeminiClient(apiKey: string): GeminiClientLike {
   const ai = new GoogleGenAI({ apiKey });
