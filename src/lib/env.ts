@@ -9,7 +9,7 @@ if (typeof window !== "undefined") {
 const serverEnvSchema = z.object({
   DATABASE_URL: z.string().min(1, "DATABASE_URL is required").optional(),
   GEMINI_API_KEY: z.string().min(1, "GEMINI_API_KEY is required").optional(),
-  GEMINI_MODEL: z.string().min(1).default("gemini-2.5-flash"),
+  GEMINI_MODEL: z.string().min(1).default("gemini-3.5-flash-lite"),
   AI_DAILY_BUDGET_USD: z.coerce.number().positive().default(1.0),
   AI_RATE_LIMIT_PER_MINUTE: z.coerce.number().int().positive().default(10),
   LEAD_RATE_LIMIT_PER_15M: z.coerce.number().int().positive().default(5),

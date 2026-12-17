@@ -106,7 +106,7 @@ export async function extractWorkloadWithGemini(options: {
   timeoutMs?: number;
   client?: GeminiClientLike;
 }): Promise<AiExtractionResponse> {
-  const model = options.model ?? "gemini-2.5-flash";
+  const model = options.model ?? "gemini-3.5-flash-lite";
   const timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
 
   let client = options.client;
