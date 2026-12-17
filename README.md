@@ -1,109 +1,137 @@
 # TokenWise — LLM Cost Optimizer
 
-TokenWise is a full-stack web application for analyzing, modeling, and optimizing Large Language Model (LLM) API workloads and costs across providers.
+TokenWise is a full-stack SaaS web application that helps AI engineering teams analyze LLM API workloads, uncover non-overlapping cost savings across six providers, and share sanitized optimization reports.
 
-> **Current Status:** Phase 1 (Project Foundation, Architecture, and Tooling) is complete. Core domain features will be implemented in Phase 2 based on the assignment requirements.
+- **GitHub Repository:** https://github.com/krithi30011996/LLM-Cost-Optimizer
+- **Live Deployment URL:** `[Pending Vercel deployment — see Deployment Instructions below]`
+- **Demo Video Link:** `[Pending recording]`
+
+---
+
+## Target Users
+
+- **AI / ML Engineering Leads, Staff Engineers, and Technical Founders** at Seed–Series B startups spending **\$1,500–\$35,000+/month** on LLM APIs who need defensible, non-double-counted cost optimization plans before committing engineering sprints.
+
+---
+
+## Screenshots
+
+> `[Pending user capture after live deployment]`
+
+1. **Landing Page (`/`):** Hero, How It Works, Features, Sample Savings Visualization, and FAQ.
+2. **Workload Analyzer (`/analyze`):** Plain-English Gemini intake, review/confirmation badges, and multi-line workload editor.
+3. **Optimization Results & Public Report (`/report/[reportId]`):** Sequential savings breakdown, Recharts spend comparison, and dynamic Open Graph social card.
+
+---
+
+## Key Features
+
+- **Plain-English AI Intake:** Describe workloads in natural language; Gemini extracts structured lines on the server (`POST /api/ai/extract-workload`) with `inferredFields` and `uncertainFields` flags, never silently inventing missing token counts.
+- **Deterministic 6-Step Cost Engine:** Calculates baseline spend, quality-gated model downgrades (top 3 options), provider-specific prompt caching, 24-hour batch discounts, routing optimization, and Meterline's assumed 20% committed capacity discount **sequentially** to prevent double-counting.
+- **Verified Pricing Catalog:** Covers **OpenAI**, **Anthropic**, **Google Gemini**, **Mistral**, **DeepSeek**, and **Groq** (`PRICING_SOURCES.md`, `MODEL_TIERS.md`).
+- **Honest Results:** Workloads with `< \$50/month` potential savings report as already optimized and suggest price-drop alerts; workloads `> \$1,000/month` highlight Meterline committed capacity.
+- **Lead Capture & Resend Email:** Saves reports to PostgreSQL, deduplicates repeat submissions, and emails branded summaries via Resend without losing the report if email fails.
+- **Shareable Public Reports & Dynamic OG Images:** Generates PII-stripped `/report/[reportId]` pages and `1200x630` PNG Open Graph cards.
+- **Abuse Protection:** Shared PostgreSQL-backed IP rate limiting, body-size caps, and hard daily Gemini spending limits (`AI_DAILY_BUDGET_USD`).
+
+---
 
 ## Tech Stack
 
-- **Framework:** Next.js (App Router) + React + TypeScript (strict mode)
-- **Styling & UI:** Tailwind CSS v4 + shadcn/ui + Lucide Icons
-- **Visualization:** Recharts
-- **Validation:** Zod
-- **Database & ORM:** PostgreSQL (Neon) + Prisma ORM
-- **AI Extraction:** Google Gemini API (`@google/genai`)
-- **Email:** Resend
-- **Testing:** Vitest + React Testing Library
-- **Tooling:** ESLint + Prettier (`prettier-plugin-tailwindcss`)
-- **Deployment:** Vercel
+- **Frontend:** Next.js 16 (App Router), React 19, TypeScript (strict), Tailwind CSS v4, shadcn/ui (`@base-ui/react`), Recharts, Lucide Icons
+- **Backend & Validation:** Next.js Route Handlers, Zod, deterministic TypeScript calculation services
+- **Database:** PostgreSQL (Neon) + Prisma ORM 7 (`@prisma/adapter-pg`)
+- **AI & Email:** Google Gemini API (`@google/genai`), Resend
+- **Testing & CI:** Vitest, React Testing Library, ESLint, Prettier, GitHub Actions
 
-## Project Structure
+---
 
-```text
-src/
-  app/              # Next.js App Router pages, layouts, and API route handlers
-  components/
-    ui/             # shadcn/ui primitives
-    layout/         # Shared Header, Footer, and shell components
-    workload/       # Workload input & AI extraction UI (Phase 2)
-    results/        # Cost breakdown & recommendation views (Phase 2)
-    charts/         # Recharts data visualizations (Phase 2)
-  lib/
-    env.ts          # Server-only Zod-validated environment configuration
-    db.ts           # Singleton Prisma Client
-    utils.ts        # Shared className merge helper (cn)
-    utils/          # Domain formatting & utility helpers
-    validations/    # Zod schemas for API & form validation
-    pricing/        # Provider/model pricing catalogs
-    calculations/   # Deterministic token & cost calculation engine
-    ai/             # Gemini API integration & prompt/schema wrappers
-  hooks/            # Custom React hooks
-  types/            # Shared TypeScript interfaces & types
-  constants/        # Application-wide constants
-prisma/
-  schema.prisma     # PostgreSQL schema definition
-tests/              # Vitest unit & integration tests
-public/             # Static assets
-```
+## Installation & Setup
 
-## Getting Started
-
-### 1. Install Dependencies
+### 1. Clone and Install Dependencies
 
 ```bash
+git clone https://github.com/krithi30011996/LLM-Cost-Optimizer.git
+cd LLM-Cost-Optimizer
 npm install
 ```
 
-### 2. Configure Environment Variables
+### 2. Environment Variables
 
-Copy `.env.example` to `.env` (or `.env.local`) and provide your credentials:
-
-```bash
-cp .env.example .env
-```
-
-### 3. Generate Prisma Client
+Copy `.env.example` to `.env.local` (for Next.js) and `.env` (for Prisma CLI):
 
 ```bash
-npm run db:generate
+cp .env.example .env.local
 ```
 
-### 4. Run Development Server
+| Variable                   | Required        | Scope  | Description                                               |
+| :------------------------- | :-------------- | :----- | :-------------------------------------------------------- |
+| `DATABASE_URL`             | For persistence | Server | Neon PostgreSQL pooled connection string                  |
+| `GEMINI_API_KEY`           | For AI intake   | Server | Google Gemini API key                                     |
+| `GEMINI_MODEL`             | Optional        | Server | Defaults to `gemini-2.5-flash`                            |
+| `AI_DAILY_BUDGET_USD`      | Optional        | Server | Hard daily UTC Gemini spend cap (default `1.00`)          |
+| `AI_RATE_LIMIT_PER_MINUTE` | Optional        | Server | Per-IP limit on `/api/ai/extract-workload` (default `10`) |
+| `LEAD_RATE_LIMIT_PER_15M`  | Optional        | Server | Per-IP limit on `/api/reports/save` (default `5`)         |
+| `RESEND_API_KEY`           | For emails      | Server | Resend API key for transactional report emails            |
+| `RESEND_FROM_EMAIL`        | For emails      | Server | Verified sender address                                   |
+| `NEXT_PUBLIC_APP_URL`      | Yes             | Public | Canonical app URL (e.g. `http://localhost:3000`)          |
+
+### 3. Database Setup (Neon PostgreSQL + Prisma)
 
 ```bash
-npm run dev
+npx prisma generate
+npx prisma db push
 ```
 
-Open [http://localhost:3000](http://localhost:3000) in your browser.
+---
 
-## Available Scripts
+## Running Client & Server
 
-| Command                | Description                              |
-| :--------------------- | :--------------------------------------- |
-| `npm run dev`          | Start Next.js development server         |
-| `npm run build`        | Build production bundle                  |
-| `npm run start`        | Start production server                  |
-| `npm run lint`         | Run ESLint                               |
-| `npm run type-check`   | Run TypeScript compiler (`tsc --noEmit`) |
-| `npm run format`       | Format codebase with Prettier            |
-| `npm run format:check` | Check Prettier formatting                |
-| `npm run test`         | Run Vitest test suite                    |
-| `npm run db:generate`  | Generate Prisma Client                   |
-| `npm run db:push`      | Push Prisma schema to PostgreSQL         |
-| `npm run db:studio`    | Open Prisma Studio                       |
+### Standard (Linux / macOS / CI)
 
-## Abuse Protection & Environment Limits
+```bash
+npm run dev      # Development server on http://localhost:3000
+npm run build    # Production build
+npm run start    # Production server
+```
 
-- `AI_DAILY_BUDGET_USD` (default `1.00`): Hard daily UTC spending cap for Gemini workload extraction. When exhausted, AI extraction is disabled and users continue with the manual form.
-- `AI_RATE_LIMIT_PER_MINUTE` (default `10`): Per-IP sliding-window limit on `/api/ai/extract-workload`.
-- `LEAD_RATE_LIMIT_PER_15M` (default `5`): Per-IP rate limit on `/api/reports/save`.
-- `RESEND_API_KEY` & `RESEND_FROM_EMAIL`: Server-only credentials for sending saved report summaries via Resend.
+### Windows (if Smart App Control blocks native `.node` SWC binaries)
 
-## Public Report URLs & Social Sharing
+```powershell
+$env:NEXT_TEST_WASM_DIR = "$PWD\node_modules\@next\swc-wasm-nodejs"
+npx next dev --webpack
+```
 
-Saved reports are accessible via `/report/[reportId]` with:
+---
 
-- Read-only sanitized cost breakdowns and workload summaries (zero lead PII exposed).
-- Dynamic `1200x630` Open Graph PNG cards generated at `/report/[reportId]/opengraph-image`.
-- Canonical URLs, Open Graph, and Twitter/X `summary_large_image` metadata.
-- Copy-link and native Web Share controls.
+## Running Tests & Quality Checks
+
+```bash
+npm run test          # Run all 49 Vitest unit & UI tests
+npm run lint          # Run ESLint
+npm run type-check    # Run TypeScript compiler (tsc --noEmit)
+npm run format:check  # Verify Prettier formatting
+```
+
+See [TESTS.md](file:///c:/Users/KAVIPRIYA/OneDrive/Desktop/LLM%20Cost%20Optimizer/TESTS.md) for the complete test matrix.
+
+---
+
+## Deployment Instructions (Vercel)
+
+1. Push your repository to GitHub (`main` triggers `.github/workflows/ci.yml`).
+2. Import the project in **Vercel** (`vercel.com/new`).
+3. Add all environment variables from `.env.example` in Vercel Project Settings -> Environment Variables (set `NEXT_PUBLIC_APP_URL` to your `https://<app>.vercel.app` URL).
+4. Provision a **Neon PostgreSQL** database and run `npx prisma db push` against it.
+5. Deploy (`vercel --prod` or push to `main`).
+6. Smoke-test `/`, `/analyze`, AI extraction, manual fallback, `/api/optimize`, `/api/reports/save`, email delivery, `/report/[reportId]`, and `/report/[reportId]/opengraph-image`.
+
+---
+
+## Five Important Engineering Trade-Offs
+
+1. **Sequential Cost Pipeline vs. Additive Percentages:** Applying Model Downgrade -> Prompt Caching -> Batch -> Routing -> Committed Capacity sequentially on remaining spend avoids overstating savings, at the cost of making individual lever savings order-dependent.
+2. **Explicit `null` + Human Confirmation vs. Silent AI Defaults:** Returning `null` for unstated token counts from Gemini adds a manual review step for users, but prevents hallucinated math from distorting financial reports.
+3. **PostgreSQL Shared Rate-Limit/Budget Tables vs. Redis:** Using `RateLimitCounter` and `AiDailyBudget` in Neon PostgreSQL avoids introducing a separate Redis dependency while keeping serverless instances synchronized, trading sub-millisecond Redis latency for a single indexed SQL upsert.
+4. **TypeScript Pricing Catalog + Prisma Schema Separation:** Storing verified rates in typed `src/lib/pricing/data.ts` alongside Prisma `ModelPricing` tables keeps unit tests fast and deterministic without requiring a live DB during CI, while requiring a code/DB sync when provider prices change.
+5. **Preserving Saved Reports on Email Failure:** Decoupling `WorkloadReport` persistence from Resend delivery guarantees users never lose their report if an email provider errors or `RESEND_API_KEY` is unconfigured, at the cost of needing an `EmailDelivery` audit log for retries.
