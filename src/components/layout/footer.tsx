@@ -1,6 +1,6 @@
 import Link from "next/link";
-import { Sparkles } from "lucide-react";
 import { APP_NAME, APP_TAGLINE } from "@/constants";
+import { BrandLogo } from "@/components/layout/brand-logo";
 
 export function Footer() {
   return (
@@ -9,9 +9,7 @@ export function Footer() {
         <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
           <div className="space-y-3 sm:col-span-2">
             <Link href="/" className="inline-flex items-center gap-2">
-              <div className="bg-primary text-primary-foreground flex h-7 w-7 items-center justify-center rounded-md">
-                <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-              </div>
+              <BrandLogo size="sm" />
               <span className="font-semibold tracking-tight">{APP_NAME}</span>
             </Link>
             <p className="text-muted-foreground max-w-sm text-sm leading-relaxed">

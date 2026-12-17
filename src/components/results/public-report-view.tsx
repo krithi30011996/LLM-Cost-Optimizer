@@ -23,10 +23,10 @@ import {
   Cpu,
   ExternalLink,
   Info,
-  Sparkles,
 } from "lucide-react";
 import type { OptimizationLeverId } from "@/lib/calculations/types";
 import type { PublicReportData } from "@/lib/reports/get-public-report";
+import { BrandLogo } from "@/components/layout/brand-logo";
 import { ShareReportBar } from "@/components/results/share-report-bar";
 import { AnimatedNumber } from "@/components/ui/animated-number";
 import { Badge } from "@/components/ui/badge";
@@ -108,9 +108,7 @@ export function PublicReportView({ data, reportUrl }: PublicReportViewProps) {
       <header className="border-border/70 bg-card flex flex-col justify-between gap-6 rounded-xl border p-6 shadow-xs lg:flex-row lg:items-start">
         <div className="space-y-3">
           <div className="flex flex-wrap items-center gap-2.5">
-            <div className="bg-primary text-primary-foreground flex h-8 w-8 items-center justify-center rounded-lg">
-              <Sparkles className="h-4 w-4" aria-hidden="true" />
-            </div>
+            <BrandLogo size="md" />
             <span className="text-base font-semibold tracking-tight">
               TokenWise
             </span>
@@ -614,7 +612,7 @@ export function PublicReportView({ data, reportUrl }: PublicReportViewProps) {
       {/* 8. Report Footer */}
       <footer className="border-border/60 text-muted-foreground flex flex-col items-center justify-between gap-2 border-t pt-6 text-xs sm:flex-row">
         <div className="flex items-center gap-2">
-          <Sparkles className="text-primary h-3.5 w-3.5" aria-hidden="true" />
+          <BrandLogo size="sm" />
           <span className="text-foreground font-semibold">TokenWise</span>
           <span>· AI Infrastructure Cost Intelligence</span>
         </div>

@@ -2,8 +2,9 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { ArrowRight, Menu, Sparkles, X } from "lucide-react";
+import { ArrowRight, Menu, X } from "lucide-react";
 import { APP_NAME } from "@/constants";
+import { BrandLogo } from "@/components/layout/brand-logo";
 import { buttonVariants } from "@/components/ui/button";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { cn } from "@/lib/utils";
@@ -25,9 +26,7 @@ export function Header() {
           href="/"
           className="focus-visible:ring-ring flex items-center gap-2.5 rounded-md focus-visible:ring-2 focus-visible:outline-none"
         >
-          <div className="bg-primary text-primary-foreground flex h-8 w-8 items-center justify-center rounded-lg shadow-xs">
-            <Sparkles className="h-4 w-4" aria-hidden="true" />
-          </div>
+          <BrandLogo size="md" />
           <span className="text-lg font-semibold tracking-tight">
             {APP_NAME}
           </span>

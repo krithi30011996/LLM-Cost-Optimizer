@@ -14,10 +14,10 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   Settings,
-  Sparkles,
   X,
 } from "lucide-react";
 import { APP_NAME } from "@/constants";
+import { BrandLogo } from "@/components/layout/brand-logo";
 import { ThemeToggle } from "@/components/theme-toggle";
 import {
   Tooltip,
@@ -94,9 +94,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             href="/"
             className="focus-visible:ring-ring flex items-center gap-2.5 overflow-hidden rounded-md focus-visible:ring-2 focus-visible:outline-none"
           >
-            <div className="bg-primary text-primary-foreground flex h-8 w-8 shrink-0 items-center justify-center rounded-lg">
-              <Sparkles className="h-4 w-4" aria-hidden="true" />
-            </div>
+            <BrandLogo size="md" />
             {!collapsed && (
               <span className="truncate text-base font-semibold tracking-tight">
                 {APP_NAME}
@@ -173,9 +171,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 onClick={() => setMobileOpen(false)}
                 className="flex items-center gap-2"
               >
-                <div className="bg-primary text-primary-foreground flex h-8 w-8 items-center justify-center rounded-lg">
-                  <Sparkles className="h-4 w-4" aria-hidden="true" />
-                </div>
+                <BrandLogo size="md" />
                 <span className="font-semibold tracking-tight">{APP_NAME}</span>
               </Link>
               <button
