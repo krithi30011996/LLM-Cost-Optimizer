@@ -67,14 +67,16 @@ export function HeroPreview() {
   const potentialSavings = scenario.currentMonthly - scenario.optimizedMonthly;
 
   return (
-    <div className="border-border/80 bg-card/90 relative rounded-2xl border p-5 shadow-2xl shadow-black/25 backdrop-blur-sm sm:p-6">
+    <div className="border-border/80 bg-card rounded-xl border p-5 shadow-xl shadow-black/20 sm:p-6">
       <div className="border-border/60 flex flex-wrap items-center justify-between gap-2 border-b pb-4">
-        <div className="flex items-center gap-2">
-          <div className="bg-primary/15 text-primary flex h-7 w-7 items-center justify-center rounded-md">
+        <div className="flex items-center gap-2.5">
+          <div className="bg-primary/10 text-primary border-primary/20 flex h-7 w-7 items-center justify-center rounded-md border">
             <Layers className="h-4 w-4" aria-hidden="true" />
           </div>
           <div>
-            <p className="text-sm font-semibold">Cost Intelligence Preview</p>
+            <p className="text-sm font-semibold tracking-tight">
+              Cost Intelligence Preview
+            </p>
             <p className="text-muted-foreground text-[11px]">
               Illustrative sample values only
             </p>
@@ -82,9 +84,9 @@ export function HeroPreview() {
         </div>
         <Badge
           variant="outline"
-          className="border-primary/30 bg-primary/10 text-primary text-[11px] font-medium"
+          className="border-primary/30 bg-primary/10 text-primary rounded-md text-[11px] font-medium"
         >
-          Sample Illustration
+          Sample Data
         </Badge>
       </div>
 
@@ -92,7 +94,7 @@ export function HeroPreview() {
       <div
         role="tablist"
         aria-label="Illustrative workload scenarios"
-        className="bg-muted/60 mt-4 grid grid-cols-3 gap-1 rounded-lg p-1"
+        className="bg-muted/50 border-border/50 mt-4 grid grid-cols-3 gap-1 rounded-lg border p-1"
       >
         {ILLUSTRATIVE_SCENARIOS.map((item) => {
           const active = item.id === scenario.id;
@@ -104,9 +106,9 @@ export function HeroPreview() {
               aria-selected={active}
               onClick={() => setSelectedId(item.id)}
               className={cn(
-                "rounded-md px-2 py-1.5 text-xs font-medium transition-all",
+                "rounded-md px-2 py-1.5 text-xs font-medium transition-colors",
                 active
-                  ? "bg-background text-foreground shadow-xs"
+                  ? "bg-background text-foreground border-border/60 border shadow-xs"
                   : "text-muted-foreground hover:text-foreground"
               )}
             >
@@ -118,9 +120,9 @@ export function HeroPreview() {
 
       {/* KPI Grid */}
       <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
-        <div className="border-border/60 bg-background/60 rounded-xl border p-3">
+        <div className="border-border/60 bg-background/50 rounded-lg border p-3">
           <p className="text-muted-foreground text-[11px]">Current Monthly</p>
-          <p className="mt-1 font-mono text-lg font-semibold sm:text-xl">
+          <p className="mt-1 font-mono text-lg font-semibold tracking-tight sm:text-xl">
             <AnimatedNumber
               value={scenario.currentMonthly}
               prefix="$"
@@ -129,9 +131,9 @@ export function HeroPreview() {
           </p>
         </div>
 
-        <div className="border-border/60 bg-background/60 rounded-xl border p-3">
+        <div className="border-border/60 bg-background/50 rounded-lg border p-3">
           <p className="text-muted-foreground text-[11px]">Optimized</p>
-          <p className="mt-1 font-mono text-lg font-semibold sm:text-xl">
+          <p className="mt-1 font-mono text-lg font-semibold tracking-tight sm:text-xl">
             <AnimatedNumber
               value={scenario.optimizedMonthly}
               prefix="$"
@@ -140,10 +142,10 @@ export function HeroPreview() {
           </p>
         </div>
 
-        <div className="border-primary/30 bg-primary/10 col-span-2 rounded-xl border p-3 sm:col-span-1">
+        <div className="border-primary/30 bg-primary/10 col-span-2 rounded-lg border p-3 sm:col-span-1">
           <p className="text-primary text-[11px] font-medium">Sample Savings</p>
           <div className="mt-1 flex items-baseline justify-between gap-2">
-            <span className="text-primary font-mono text-lg font-bold sm:text-xl">
+            <span className="text-primary font-mono text-lg font-bold tracking-tight sm:text-xl">
               <AnimatedNumber
                 value={potentialSavings}
                 prefix="$"
@@ -171,8 +173,8 @@ export function HeroPreview() {
               ${scenario.currentMonthly.toLocaleString()}/mo
             </span>
           </div>
-          <div className="bg-muted h-2.5 w-full overflow-hidden rounded-full">
-            <div className="bg-muted-foreground/50 h-full w-full rounded-full transition-all duration-500" />
+          <div className="bg-muted h-2 w-full overflow-hidden rounded-sm">
+            <div className="bg-muted-foreground/45 h-full w-full rounded-sm" />
           </div>
         </div>
 
@@ -185,9 +187,9 @@ export function HeroPreview() {
               ${scenario.optimizedMonthly.toLocaleString()}/mo
             </span>
           </div>
-          <div className="bg-muted h-2.5 w-full overflow-hidden rounded-full">
+          <div className="bg-muted h-2 w-full overflow-hidden rounded-sm">
             <div
-              className="bg-primary h-full rounded-full transition-all duration-500"
+              className="bg-primary h-full rounded-sm transition-all duration-300"
               style={{ width: `${100 - scenario.savingsPct}%` }}
             />
           </div>
@@ -198,13 +200,13 @@ export function HeroPreview() {
       <div className="border-border/60 mt-5 flex flex-wrap items-center justify-between gap-2 border-t pt-3.5">
         <span className="text-muted-foreground inline-flex items-center gap-1 text-[11px]">
           <Sparkles className="text-primary h-3 w-3" aria-hidden="true" />
-          Non-overlapping pipeline
+          Sequential anti-double-count
         </span>
         <div className="flex flex-wrap gap-1.5">
           {scenario.levers.map((l) => (
             <span
               key={l.name}
-              className="border-border/70 bg-background/70 rounded-md border px-2 py-0.5 font-mono text-[10px]"
+              className="border-border/70 bg-background/70 rounded border px-2 py-0.5 font-mono text-[10px]"
             >
               {l.name} · {l.sharePct}%
             </span>

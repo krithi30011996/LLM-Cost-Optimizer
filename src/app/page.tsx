@@ -1,7 +1,6 @@
 import Link from "next/link";
 import {
   ArrowRight,
-  CheckCircle2,
   Clock,
   Cpu,
   DatabaseZap,
@@ -20,7 +19,6 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { ExampleSavingsChart } from "@/components/charts/example-savings-chart";
 import { FaqSection } from "@/components/landing/faq-section";
 import { HeroPreview } from "@/components/landing/hero-preview";
 import { cn } from "@/lib/utils";
@@ -42,7 +40,7 @@ const HOW_IT_WORKS_STEPS = [
     step: "03",
     title: "Share Defensible Reports",
     description:
-      "Export or share sanitized /report/[id] links with dynamic Open Graph cards and official provider pricing citations.",
+      "Save and share PII-stripped /report/[id] links with dynamic Open Graph cards and official provider pricing citations.",
   },
 ] as const;
 
@@ -56,7 +54,7 @@ const FEATURES = [
   {
     title: "Provider-Specific Caching",
     description:
-      "Models exact cache read discounts, minimum prefix thresholds, and write surcharges (including Anthropic TTL writes vs. OpenAI auto-caching).",
+      "Models exact cache read discounts, minimum prefix thresholds, and write surcharges (Anthropic TTL writes vs. OpenAI auto-caching).",
     icon: DatabaseZap,
   },
   {
@@ -85,24 +83,6 @@ const FEATURES = [
   },
 ] as const;
 
-const WHY_TOKENWISE = [
-  {
-    title: "No Double-Counting",
-    description:
-      "Most calculators naively add caching + batching + downgrade percentages. TokenWise chains each lever sequentially on remaining spend.",
-  },
-  {
-    title: "Honest Thresholds",
-    description:
-      "If potential savings are below $50/month, TokenWise tells you clearly and recommends price-drop alerts instead of forcing downgrades.",
-  },
-  {
-    title: "Official Pricing Citations",
-    description:
-      "Every rate is tied to an official provider pricing URL and verification date—never invented or assumed uniform across vendors.",
-  },
-] as const;
-
 export default function HomePage() {
   const providers = getAllProviders();
 
@@ -112,13 +92,13 @@ export default function HomePage() {
       <section className="border-border/60 relative overflow-hidden border-b">
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_top,rgba(16,185,129,0.12),transparent_60%)]"
+          className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_top,rgba(16,185,129,0.09),transparent_55%)]"
         />
-        <div className="mx-auto grid max-w-6xl items-center gap-12 px-4 py-16 sm:px-6 sm:py-24 lg:grid-cols-12">
-          <div className="animate-fade-in-up lg:col-span-6">
+        <div className="mx-auto grid max-w-6xl items-center gap-10 px-4 py-16 sm:px-6 sm:py-24 lg:grid-cols-12">
+          <div className="lg:col-span-6">
             <Badge
               variant="secondary"
-              className="border-primary/20 bg-primary/10 text-primary mb-5 gap-1.5 border px-3 py-1"
+              className="border-primary/20 bg-primary/10 text-primary mb-5 gap-1.5 rounded-md border px-2.5 py-1 text-xs"
             >
               <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
               <span>AI Infrastructure Cost Intelligence</span>
@@ -128,15 +108,16 @@ export default function HomePage() {
             </h1>
             <p className="text-muted-foreground mt-5 max-w-xl text-base leading-relaxed sm:text-lg">
               TokenWise analyzes your LLM workloads across six providers and
-              pinpoints non-overlapping opportunities to cut API costs through
-              model tiering, prompt caching, 24-hour batching, and routing.
+              identifies non-overlapping opportunities to reduce API costs
+              through model tiering, prompt caching, 24-hour batching, and
+              routing.
             </p>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
               <Link
                 href="/analyze"
                 className={cn(
                   buttonVariants({ size: "lg" }),
-                  "gap-2 shadow-sm"
+                  "gap-2 rounded-lg shadow-sm"
                 )}
               >
                 Optimize My AI Costs
@@ -145,44 +126,58 @@ export default function HomePage() {
               <Link
                 href="#how-it-works"
                 className={cn(
-                  buttonVariants({ variant: "outline", size: "lg" })
+                  buttonVariants({ variant: "outline", size: "lg" }),
+                  "rounded-lg"
                 )}
               >
-                Explore How It Works
+                See How It Works
               </Link>
             </div>
           </div>
 
-          <div className="animate-fade-in-up lg:col-span-6">
+          <div className="lg:col-span-6">
             <HeroPreview />
           </div>
         </div>
       </section>
 
-      {/* Supported Provider Ecosystem */}
-      <section className="border-border/60 bg-muted/20 border-b">
-        <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
-          <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
-            <p className="text-muted-foreground text-xs font-semibold tracking-wider uppercase">
-              Verified Pricing Ecosystem
-            </p>
+      {/* Six AI Provider Cards */}
+      <section className="border-border/60 bg-muted/15 border-b">
+        <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6">
+          <div className="flex flex-col items-start justify-between gap-2 sm:flex-row sm:items-center">
+            <div>
+              <p className="text-primary text-xs font-semibold tracking-wider uppercase">
+                Supported Providers
+              </p>
+              <h2 className="mt-1 text-lg font-semibold tracking-tight">
+                Six verified pricing ecosystems in one catalog
+              </h2>
+            </div>
             <Link
               href="/pricing"
               className="text-primary text-xs font-medium hover:underline"
             >
-              Inspect live pricing catalog &rarr;
+              Inspect full pricing catalog &rarr;
             </Link>
           </div>
-          <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+
+          <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {providers.map((provider) => (
               <Link
                 key={provider.id}
                 href="/pricing"
-                className="border-border/70 bg-card/70 hover:border-primary/40 hover:bg-card rounded-lg border px-3.5 py-2.5 transition-all"
+                className="border-border/70 bg-card hover:border-primary/40 group rounded-lg border p-4 transition-colors"
               >
-                <p className="text-xs font-semibold">{provider.name}</p>
-                <p className="text-muted-foreground mt-0.5 truncate text-[11px]">
-                  Verified rates
+                <div className="flex items-center justify-between gap-2">
+                  <h3 className="group-hover:text-primary text-sm font-semibold transition-colors">
+                    {provider.name}
+                  </h3>
+                  <span className="text-muted-foreground font-mono text-[10px] uppercase">
+                    {provider.id}
+                  </span>
+                </div>
+                <p className="text-muted-foreground mt-1.5 text-xs leading-relaxed">
+                  {provider.description}
                 </p>
               </Link>
             ))}
@@ -190,7 +185,7 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* How It Works */}
+      {/* Three-Step How It Works */}
       <section
         id="how-it-works"
         className="mx-auto w-full max-w-6xl scroll-mt-20 px-4 py-16 sm:px-6 sm:py-20"
@@ -208,11 +203,11 @@ export default function HomePage() {
           </p>
         </div>
 
-        <div className="mt-10 grid gap-6 md:grid-cols-3">
+        <div className="mt-10 grid gap-5 md:grid-cols-3">
           {HOW_IT_WORKS_STEPS.map((item) => (
             <Card
               key={item.step}
-              className="border-border/70 hover:border-primary/40 shadow-xs transition-all hover:-translate-y-0.5"
+              className="border-border/70 hover:border-primary/40 rounded-lg shadow-xs transition-colors"
             >
               <CardHeader>
                 <span className="text-primary font-mono text-xs font-semibold">
@@ -230,10 +225,10 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* Capabilities */}
+      {/* Feature Cards */}
       <section
         id="features"
-        className="border-border/60 bg-muted/20 scroll-mt-20 border-y"
+        className="border-border/60 bg-muted/15 scroll-mt-20 border-y"
       >
         <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-20">
           <div className="max-w-2xl">
@@ -249,16 +244,16 @@ export default function HomePage() {
             </p>
           </div>
 
-          <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {FEATURES.map((feature) => {
               const Icon = feature.icon;
               return (
                 <Card
                   key={feature.title}
-                  className="border-border/70 hover:border-border transition-all hover:shadow-sm"
+                  className="border-border/70 hover:border-border rounded-lg transition-colors"
                 >
                   <CardHeader>
-                    <div className="bg-primary/10 text-primary border-primary/20 mb-2 flex h-9 w-9 items-center justify-center rounded-lg border">
+                    <div className="bg-primary/10 text-primary border-primary/20 mb-2 flex h-9 w-9 items-center justify-center rounded-md border">
                       <Icon className="h-4 w-4" aria-hidden="true" />
                     </div>
                     <CardTitle className="text-base">{feature.title}</CardTitle>
@@ -275,61 +270,8 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* Example Savings Visualization */}
-      <section
-        id="example-savings"
-        className="mx-auto w-full max-w-6xl scroll-mt-20 px-4 py-16 sm:px-6 sm:py-20"
-      >
-        <div className="mb-8 max-w-2xl">
-          <p className="text-primary text-xs font-semibold tracking-wider uppercase">
-            Sample Visualization
-          </p>
-          <h2 className="mt-2 text-2xl font-bold tracking-tight sm:text-3xl">
-            See where token spend concentrates
-          </h2>
-          <p className="text-muted-foreground mt-2 text-sm sm:text-base">
-            A representative illustration showing how separating workloads
-            exposes high-leverage savings.
-          </p>
-        </div>
-
-        <ExampleSavingsChart />
-      </section>
-
-      {/* Why TokenWise */}
-      <section className="border-border/60 bg-muted/20 border-t">
-        <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-20">
-          <div className="max-w-2xl">
-            <p className="text-primary text-xs font-semibold tracking-wider uppercase">
-              Why TokenWise
-            </p>
-            <h2 className="mt-2 text-2xl font-bold tracking-tight sm:text-3xl">
-              FinOps rigor instead of inflated percentages
-            </h2>
-          </div>
-
-          <div className="mt-10 grid gap-6 md:grid-cols-3">
-            {WHY_TOKENWISE.map((item) => (
-              <div
-                key={item.title}
-                className="border-border/70 bg-card rounded-xl border p-5"
-              >
-                <CheckCircle2
-                  className="text-primary mb-3 h-5 w-5"
-                  aria-hidden="true"
-                />
-                <h3 className="text-base font-semibold">{item.title}</h3>
-                <p className="text-muted-foreground mt-2 text-sm leading-relaxed">
-                  {item.description}
-                </p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* FAQ & Final CTA */}
-      <section id="faq" className="border-border/60 scroll-mt-20 border-t">
+      {/* FAQ Accordion & Final CTA */}
+      <section id="faq" className="scroll-mt-20">
         <div className="mx-auto max-w-4xl px-4 py-16 sm:px-6 sm:py-20">
           <div className="mb-8 text-center">
             <p className="text-primary text-xs font-semibold tracking-wider uppercase">
@@ -342,21 +284,33 @@ export default function HomePage() {
 
           <FaqSection />
 
-          <div className="border-border/70 bg-card mt-14 rounded-2xl border p-8 text-center shadow-sm">
-            <h3 className="text-xl font-bold sm:text-2xl">
+          <div className="border-border/70 bg-card mt-12 rounded-xl border p-8 text-center">
+            <h3 className="text-xl font-bold tracking-tight sm:text-2xl">
               Ready to audit your LLM spend?
             </h3>
             <p className="text-muted-foreground mx-auto mt-2 max-w-lg text-sm">
               Run a deterministic optimization pass across your workloads in
               under two minutes—no account required.
             </p>
-            <div className="mt-6">
+            <div className="mt-6 flex flex-col items-center justify-center gap-3 sm:flex-row">
               <Link
                 href="/analyze"
-                className={cn(buttonVariants({ size: "lg" }), "gap-2")}
+                className={cn(
+                  buttonVariants({ size: "lg" }),
+                  "gap-2 rounded-lg"
+                )}
               >
                 Optimize My AI Costs
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              </Link>
+              <Link
+                href="#how-it-works"
+                className={cn(
+                  buttonVariants({ variant: "outline", size: "lg" }),
+                  "rounded-lg"
+                )}
+              >
+                See How It Works
               </Link>
             </div>
           </div>
