@@ -2,25 +2,24 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
 import { ArrowRight, Menu, Sparkles, X } from "lucide-react";
 import { APP_NAME } from "@/constants";
 import { buttonVariants } from "@/components/ui/button";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { cn } from "@/lib/utils";
 
 const NAV_LINKS = [
   { href: "/#how-it-works", label: "How It Works" },
-  { href: "/#features", label: "Features" },
-  { href: "/#example-savings", label: "Sample Breakdown" },
+  { href: "/#features", label: "Capabilities" },
+  { href: "/pricing", label: "Pricing Catalog" },
   { href: "/#faq", label: "FAQ" },
 ] as const;
 
 export function Header() {
-  const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
 
   return (
-    <header className="border-border/60 bg-background/85 supports-[backdrop-filter]:bg-background/70 sticky top-0 z-40 w-full border-b backdrop-blur-md">
+    <header className="border-border/60 bg-background/80 supports-[backdrop-filter]:bg-background/65 sticky top-0 z-40 w-full border-b backdrop-blur-md print:hidden">
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
         <Link
           href="/"
@@ -49,42 +48,41 @@ export function Header() {
           ))}
         </nav>
 
-        <div className="hidden items-center gap-3 md:flex">
+        <div className="hidden items-center gap-2 md:flex">
+          <ThemeToggle />
           <Link
-            href="/analyze"
-            className={cn(
-              "text-sm font-medium transition-colors",
-              pathname === "/analyze"
-                ? "text-foreground"
-                : "text-muted-foreground hover:text-foreground"
-            )}
+            href="/reports"
+            className="text-muted-foreground hover:text-foreground px-2.5 py-1.5 text-sm font-medium transition-colors"
           >
-            Workload Analyzer
+            Reports
           </Link>
           <Link
             href="/analyze"
             className={cn(buttonVariants({ size: "sm" }), "gap-1.5 shadow-xs")}
           >
-            Analyze My AI Costs
+            Optimize My AI Costs
             <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
           </Link>
         </div>
 
-        <button
-          type="button"
-          className="text-muted-foreground hover:text-foreground hover:border-border inline-flex h-9 w-9 items-center justify-center rounded-md border border-transparent md:hidden"
-          aria-label={
-            mobileOpen ? "Close navigation menu" : "Open navigation menu"
-          }
-          aria-expanded={mobileOpen}
-          onClick={() => setMobileOpen((prev) => !prev)}
-        >
-          {mobileOpen ? (
-            <X className="h-5 w-5" aria-hidden="true" />
-          ) : (
-            <Menu className="h-5 w-5" aria-hidden="true" />
-          )}
-        </button>
+        <div className="flex items-center gap-1 md:hidden">
+          <ThemeToggle />
+          <button
+            type="button"
+            className="text-muted-foreground hover:text-foreground hover:border-border inline-flex h-9 w-9 items-center justify-center rounded-md border border-transparent"
+            aria-label={
+              mobileOpen ? "Close navigation menu" : "Open navigation menu"
+            }
+            aria-expanded={mobileOpen}
+            onClick={() => setMobileOpen((prev) => !prev)}
+          >
+            {mobileOpen ? (
+              <X className="h-5 w-5" aria-hidden="true" />
+            ) : (
+              <Menu className="h-5 w-5" aria-hidden="true" />
+            )}
+          </button>
+        </div>
       </div>
 
       {mobileOpen && (
@@ -101,6 +99,13 @@ export function Header() {
               </Link>
             ))}
             <Link
+              href="/reports"
+              onClick={() => setMobileOpen(false)}
+              className="text-muted-foreground hover:text-foreground py-1 text-sm font-medium"
+            >
+              Saved Reports
+            </Link>
+            <Link
               href="/analyze"
               onClick={() => setMobileOpen(false)}
               className={cn(
@@ -108,7 +113,7 @@ export function Header() {
                 "mt-2 w-full gap-1.5"
               )}
             >
-              Analyze My AI Costs
+              Optimize My AI Costs
               <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
             </Link>
           </nav>

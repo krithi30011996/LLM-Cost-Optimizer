@@ -8,8 +8,11 @@ import {
   Loader2,
   Plus,
   RotateCcw,
+  SlidersHorizontal,
   Sparkles,
+  Wand2,
 } from "lucide-react";
+import { calculateMonthlyCost } from "@/lib/calculations/costCalculationService";
 import type { OptimizationReport } from "@/lib/calculations/types";
 import type { AiExtractionResponse } from "@/lib/validations/ai-intake";
 import {
@@ -35,6 +38,7 @@ import {
   WorkloadLineCard,
   type WorkloadLineErrors,
 } from "@/components/workload/workload-line-card";
+import { cn } from "@/lib/utils";
 
 const STORAGE_KEY = "tokenwise:workload-form:v1";
 
@@ -55,6 +59,8 @@ function isValidStoredForm(raw: unknown): raw is WorkloadFormValues {
   );
 }
 
+type InputMode = "both" | "ai" | "manual";
+
 export function WorkloadAnalyzer() {
   const {
     value: formState,
@@ -67,6 +73,7 @@ export function WorkloadAnalyzer() {
     isValidStoredForm
   );
 
+  const [inputMode, setInputMode] = useState<InputMode>("both");
   const [lineErrors, setLineErrors] = useState<
     Record<string, WorkloadLineErrors>
   >({});
@@ -87,6 +94,8 @@ export function WorkloadAnalyzer() {
     let totalRequests = 0;
     let totalInputTokens = 0;
     let totalOutputTokens = 0;
+    let estimatedMonthlyUsd = 0;
+    let hasValidCost = formState.lines.length > 0;
 
     for (const line of formState.lines) {
       const reqs = Number.isFinite(line.monthlyRequests)
@@ -102,12 +111,19 @@ export function WorkloadAnalyzer() {
       totalRequests += reqs;
       totalInputTokens += reqs * inTok;
       totalOutputTokens += reqs * outTok;
+
+      try {
+        estimatedMonthlyUsd += calculateMonthlyCost(line).totalMonthlyCostUsd;
+      } catch {
+        hasValidCost = false;
+      }
     }
 
     return {
       totalRequests,
       totalInputTokens,
       totalOutputTokens,
+      estimatedMonthlyUsd: hasValidCost ? estimatedMonthlyUsd : null,
     };
   }, [formState.lines]);
 
@@ -115,6 +131,7 @@ export function WorkloadAnalyzer() {
     setLineErrors({});
     setFormError(null);
     setConfirmedAt(null);
+    setOptimizationReport(null);
     setAiSummary(extraction.summary ?? null);
 
     const mappedLines: WorkloadLine[] = extraction.workloads.map((item, i) => ({
@@ -137,11 +154,15 @@ export function WorkloadAnalyzer() {
     }));
 
     setFormState({ lines: mappedLines });
+    if (inputMode === "ai") {
+      setInputMode("both");
+    }
   };
 
   const handleAddLine = () => {
     setConfirmedAt(null);
     setFormError(null);
+    setOptimizationReport(null);
     setFormState((prev) => ({
       lines: [...prev.lines, createDefaultWorkloadLine(prev.lines.length + 1)],
     }));
@@ -150,6 +171,7 @@ export function WorkloadAnalyzer() {
   const handleUpdateLine = (id: string, updated: WorkloadLine) => {
     setConfirmedAt(null);
     setFormError(null);
+    setOptimizationReport(null);
     setLineErrors((prev) => {
       if (!prev[id]) return prev;
       const next = { ...prev };
@@ -164,6 +186,7 @@ export function WorkloadAnalyzer() {
   const handleRemoveLine = (id: string) => {
     setConfirmedAt(null);
     setFormError(null);
+    setOptimizationReport(null);
     setLineErrors((prev) => {
       const next = { ...prev };
       delete next[id];
@@ -179,6 +202,7 @@ export function WorkloadAnalyzer() {
     setFormError(null);
     setConfirmedAt(null);
     setAiSummary(null);
+    setOptimizationReport(null);
     resetStoredForm();
   };
 
@@ -219,7 +243,6 @@ export function WorkloadAnalyzer() {
         return;
       }
 
-      // Explicit user confirmation gate: mark AI-extracted lines as confirmed
       const nextConfirmedLines = formState.lines.map((line) =>
         line.aiMeta
           ? {
@@ -275,190 +298,265 @@ export function WorkloadAnalyzer() {
 
   return (
     <div className="space-y-8">
-      <AiIntakePanel onExtracted={handleAiExtracted} />
-
-      <form onSubmit={handleSubmit} noValidate className="space-y-6">
-        {/* AI Review Banner */}
-        {hasUnconfirmedAiLines && (
-          <div
-            role="status"
-            className="flex items-start gap-2.5 rounded-lg border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm text-amber-800 dark:text-amber-200"
-          >
-            <AlertTriangle
-              className="mt-0.5 h-4 w-4 shrink-0"
-              aria-hidden="true"
-            />
-            <div className="space-y-0.5">
-              <p className="font-medium">
-                Review and confirm AI-extracted workloads
-              </p>
-              <p className="text-xs opacity-90">
-                {aiSummary ? `${aiSummary} ` : ""}
-                Fields marked &ldquo;Inferred&rdquo; were deduced from context,
-                and fields marked &ldquo;Needs confirmation&rdquo; require your
-                input. Edit, add, or remove lines below, then click{" "}
-                <strong>Confirm &amp; Validate Workload</strong>.
-              </p>
-            </div>
-          </div>
-        )}
-
-        {/* Summary & Action Bar */}
-        <div className="border-border/70 bg-card flex flex-col justify-between gap-4 rounded-xl border p-4 shadow-xs sm:flex-row sm:items-center sm:p-5">
-          <div className="flex flex-wrap items-center gap-4 sm:gap-6">
-            <div>
-              <p className="text-muted-foreground text-xs">Workload Lines</p>
-              <p className="font-mono text-lg font-semibold">
-                {formState.lines.length}
-              </p>
-            </div>
-            <div className="bg-border hidden h-8 w-px sm:block" />
-            <div>
-              <p className="text-muted-foreground text-xs">Monthly Requests</p>
-              <p className="font-mono text-lg font-semibold">
-                {totals.totalRequests.toLocaleString()}
-              </p>
-            </div>
-            <div className="bg-border hidden h-8 w-px sm:block" />
-            <div>
-              <p className="text-muted-foreground text-xs">
-                Monthly Input / Output Tokens
-              </p>
-              <p className="font-mono text-sm font-medium sm:text-base">
-                {totals.totalInputTokens.toLocaleString()} in ·{" "}
-                {totals.totalOutputTokens.toLocaleString()} out
-              </p>
-            </div>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={handleReset}
-              className="gap-1.5"
-            >
-              <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-              Reset
-            </Button>
-            <Button
-              type="button"
-              variant="secondary"
-              size="sm"
-              onClick={handleAddLine}
-              className="gap-1.5"
-            >
-              <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-              Add Workload
-            </Button>
-          </div>
-        </div>
-
-        {/* Form-level Error Alert */}
-        {formError && (
-          <div
-            role="alert"
-            className="border-destructive/40 bg-destructive/10 text-destructive flex items-start gap-2.5 rounded-lg border px-4 py-3 text-sm"
-          >
-            <AlertCircle
-              className="mt-0.5 h-4 w-4 shrink-0"
-              aria-hidden="true"
-            />
-            <span>{formError}</span>
-          </div>
-        )}
-
-        {/* Confirmation Success Banner */}
-        {confirmedAt && !formError && (
-          <div
-            role="status"
-            className="flex items-start gap-2.5 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-700 dark:text-emerald-300"
-          >
-            <CheckCircle2
-              className="mt-0.5 h-4 w-4 shrink-0"
-              aria-hidden="true"
-            />
-            <div>
-              <p className="font-medium">
-                Workload profile confirmed &amp; validated ({confirmedAt})
-              </p>
-              <p className="text-xs opacity-90">
-                All {formState.lines.length} workload line(s) are confirmed and
-                validated.
-              </p>
-            </div>
-          </div>
-        )}
-
-        {/* Empty State or Workload Lines */}
-        {formState.lines.length === 0 ? (
-          <Card className="border-border border-dashed">
-            <CardHeader className="text-center">
-              <CardTitle className="text-base">
-                No workload lines added
-              </CardTitle>
-              <CardDescription>
-                Add a workload line manually or describe your workloads in plain
-                English above.
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="flex justify-center gap-3 pb-8">
-              <Button type="button" onClick={handleAddLine} className="gap-1.5">
-                <Plus className="h-4 w-4" aria-hidden="true" />
-                Add Workload Line
-              </Button>
-              <Button type="button" variant="outline" onClick={handleReset}>
-                Restore Default
-              </Button>
-            </CardContent>
-          </Card>
-        ) : (
-          <div className="space-y-4">
-            {formState.lines.map((line, index) => (
-              <WorkloadLineCard
-                key={line.id}
-                index={index}
-                line={line}
-                errors={lineErrors[line.id]}
-                onChange={handleUpdateLine}
-                onRemove={handleRemoveLine}
-              />
-            ))}
-          </div>
-        )}
-
-        {/* Bottom Submit Footer */}
-        <div className="border-border/60 flex flex-col items-stretch justify-between gap-3 border-t pt-5 sm:flex-row sm:items-center">
-          <div className="flex items-center gap-2">
-            <Badge variant="outline" className="font-normal">
-              Auto-saved to browser
-            </Badge>
-            <span className="text-muted-foreground text-xs">
-              Changes persist across page reloads.
-            </span>
-          </div>
-
-          <Button
-            type="submit"
-            size="lg"
-            disabled={isSubmitting}
-            className="gap-2"
-          >
-            {isSubmitting ? (
-              <>
-                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                Validating...
-              </>
-            ) : (
-              <>
-                <Sparkles className="h-4 w-4" aria-hidden="true" />
-                Confirm &amp; Validate Workload
-              </>
+      {/* Input Method Selector */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div
+          role="tablist"
+          aria-label="Workload input method"
+          className="bg-muted/60 border-border/60 inline-flex rounded-lg border p-1"
+        >
+          <button
+            type="button"
+            role="tab"
+            aria-selected={inputMode === "both"}
+            onClick={() => setInputMode("both")}
+            className={cn(
+              "rounded-md px-3 py-1.5 text-xs font-medium transition-all",
+              inputMode === "both"
+                ? "bg-background text-foreground shadow-xs"
+                : "text-muted-foreground hover:text-foreground"
             )}
-          </Button>
+          >
+            All Views
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={inputMode === "ai"}
+            onClick={() => setInputMode("ai")}
+            className={cn(
+              "inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-all",
+              inputMode === "ai"
+                ? "bg-background text-foreground shadow-xs"
+                : "text-muted-foreground hover:text-foreground"
+            )}
+          >
+            <Wand2 className="h-3.5 w-3.5" aria-hidden="true" />
+            AI Description
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={inputMode === "manual"}
+            onClick={() => setInputMode("manual")}
+            className={cn(
+              "inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-all",
+              inputMode === "manual"
+                ? "bg-background text-foreground shadow-xs"
+                : "text-muted-foreground hover:text-foreground"
+            )}
+          >
+            <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
+            Manual Entry
+          </button>
         </div>
-      </form>
+
+        <span className="text-muted-foreground text-xs">
+          Auto-saved locally in your browser
+        </span>
+      </div>
+
+      {inputMode !== "manual" && (
+        <AiIntakePanel onExtracted={handleAiExtracted} />
+      )}
+
+      {inputMode !== "ai" && (
+        <form onSubmit={handleSubmit} noValidate className="space-y-6">
+          {/* AI Review Banner */}
+          {hasUnconfirmedAiLines && (
+            <div
+              role="status"
+              className="flex items-start gap-2.5 rounded-lg border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm text-amber-800 dark:text-amber-200"
+            >
+              <AlertTriangle
+                className="mt-0.5 h-4 w-4 shrink-0"
+                aria-hidden="true"
+              />
+              <div className="space-y-0.5">
+                <p className="font-medium">
+                  Review and confirm AI-extracted workloads
+                </p>
+                <p className="text-xs opacity-90">
+                  {aiSummary ? `${aiSummary} ` : ""}
+                  Fields marked &ldquo;Inferred&rdquo; were deduced from
+                  context, and fields marked &ldquo;Needs confirmation&rdquo;
+                  require your input. Edit, add, or remove lines below, then
+                  click <strong>Confirm &amp; Validate Workload</strong>.
+                </p>
+              </div>
+            </div>
+          )}
+
+          {/* Sticky Summary & Action Bar */}
+          <div className="border-border/70 bg-card/95 sticky top-16 z-20 flex flex-col justify-between gap-4 rounded-xl border p-4 shadow-sm backdrop-blur-md sm:flex-row sm:items-center sm:p-5">
+            <div className="flex flex-wrap items-center gap-4 sm:gap-6">
+              <div>
+                <p className="text-muted-foreground text-xs">Workloads</p>
+                <p className="font-mono text-lg font-semibold">
+                  {formState.lines.length}
+                </p>
+              </div>
+              <div className="bg-border hidden h-8 w-px sm:block" />
+              <div>
+                <p className="text-muted-foreground text-xs">
+                  Monthly Requests
+                </p>
+                <p className="font-mono text-lg font-semibold">
+                  {totals.totalRequests.toLocaleString()}
+                </p>
+              </div>
+              <div className="bg-border hidden h-8 w-px sm:block" />
+              <div>
+                <p className="text-muted-foreground text-xs">
+                  Est. Current Spend
+                </p>
+                <p className="text-primary font-mono text-lg font-semibold">
+                  {totals.estimatedMonthlyUsd !== null
+                    ? `$${totals.estimatedMonthlyUsd.toLocaleString("en-US", {
+                        minimumFractionDigits: 2,
+                        maximumFractionDigits: 2,
+                      })}/mo`
+                    : "—"}
+                </p>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={handleReset}
+                className="gap-1.5"
+              >
+                <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                Reset
+              </Button>
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                onClick={handleAddLine}
+                className="gap-1.5"
+              >
+                <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                Add Workload
+              </Button>
+            </div>
+          </div>
+
+          {/* Form-level Error Alert */}
+          {formError && (
+            <div
+              role="alert"
+              className="border-destructive/40 bg-destructive/10 text-destructive flex items-start gap-2.5 rounded-lg border px-4 py-3 text-sm"
+            >
+              <AlertCircle
+                className="mt-0.5 h-4 w-4 shrink-0"
+                aria-hidden="true"
+              />
+              <span>{formError}</span>
+            </div>
+          )}
+
+          {/* Confirmation Success Banner */}
+          {confirmedAt && !formError && (
+            <div
+              role="status"
+              className="flex items-start gap-2.5 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-700 dark:text-emerald-300"
+            >
+              <CheckCircle2
+                className="mt-0.5 h-4 w-4 shrink-0"
+                aria-hidden="true"
+              />
+              <div>
+                <p className="font-medium">
+                  Workload profile confirmed &amp; validated ({confirmedAt})
+                </p>
+                <p className="text-xs opacity-90">
+                  All {formState.lines.length} workload line(s) are confirmed
+                  and validated.
+                </p>
+              </div>
+            </div>
+          )}
+
+          {/* Empty State or Workload Lines */}
+          {formState.lines.length === 0 ? (
+            <Card className="border-border border-dashed">
+              <CardHeader className="text-center">
+                <CardTitle className="text-base">
+                  No workload lines added
+                </CardTitle>
+                <CardDescription>
+                  Add a workload line manually or switch to AI Description to
+                  extract workloads from plain English.
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="flex justify-center gap-3 pb-8">
+                <Button
+                  type="button"
+                  onClick={handleAddLine}
+                  className="gap-1.5"
+                >
+                  <Plus className="h-4 w-4" aria-hidden="true" />
+                  Add Workload Line
+                </Button>
+                <Button type="button" variant="outline" onClick={handleReset}>
+                  Restore Default
+                </Button>
+              </CardContent>
+            </Card>
+          ) : (
+            <div className="space-y-4">
+              {formState.lines.map((line, index) => (
+                <WorkloadLineCard
+                  key={line.id}
+                  index={index}
+                  line={line}
+                  errors={lineErrors[line.id]}
+                  onChange={handleUpdateLine}
+                  onRemove={handleRemoveLine}
+                />
+              ))}
+            </div>
+          )}
+
+          {/* Bottom Submit Footer */}
+          <div className="border-border/60 flex flex-col items-stretch justify-between gap-3 border-t pt-5 sm:flex-row sm:items-center">
+            <div className="flex items-center gap-2">
+              <Badge variant="outline" className="font-normal">
+                Deterministic Engine
+              </Badge>
+              <span className="text-muted-foreground text-xs">
+                Calculations run server-side after confirmation.
+              </span>
+            </div>
+
+            <Button
+              type="submit"
+              size="lg"
+              disabled={isSubmitting}
+              className="gap-2"
+            >
+              {isSubmitting ? (
+                <>
+                  <Loader2
+                    className="h-4 w-4 animate-spin"
+                    aria-hidden="true"
+                  />
+                  Calculating Optimization...
+                </>
+              ) : (
+                <>
+                  <Sparkles className="h-4 w-4" aria-hidden="true" />
+                  Confirm &amp; Validate Workload
+                </>
+              )}
+            </Button>
+          </div>
+        </form>
+      )}
 
       {optimizationReport && confirmedLines.length > 0 && (
         <OptimizationResults

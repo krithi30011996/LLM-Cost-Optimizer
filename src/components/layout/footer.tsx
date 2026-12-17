@@ -4,7 +4,7 @@ import { APP_NAME, APP_TAGLINE } from "@/constants";
 
 export function Footer() {
   return (
-    <footer className="border-border/60 bg-muted/20 border-t">
+    <footer className="border-border/60 bg-muted/20 border-t print:hidden">
       <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6">
         <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
           <div className="space-y-3 sm:col-span-2">
@@ -16,21 +16,51 @@ export function Footer() {
             </Link>
             <p className="text-muted-foreground max-w-sm text-sm leading-relaxed">
               {APP_TAGLINE} for AI engineering teams. Model multi-step LLM
-              workloads, prompt caching, and batching without guesswork.
+              workloads, prompt caching, and batching without double-counting.
             </p>
           </div>
 
           <div>
-            <h3 className="text-sm font-semibold">Product</h3>
+            <h3 className="text-sm font-semibold">Workspace</h3>
             <ul className="mt-3 space-y-2 text-sm">
               <li>
                 <Link
                   href="/analyze"
                   className="text-muted-foreground hover:text-foreground transition-colors"
                 >
-                  Workload Analyzer
+                  Analyze Workloads
                 </Link>
               </li>
+              <li>
+                <Link
+                  href="/reports"
+                  className="text-muted-foreground hover:text-foreground transition-colors"
+                >
+                  Saved Reports
+                </Link>
+              </li>
+              <li>
+                <Link
+                  href="/pricing"
+                  className="text-muted-foreground hover:text-foreground transition-colors"
+                >
+                  Pricing Intelligence
+                </Link>
+              </li>
+              <li>
+                <Link
+                  href="/settings"
+                  className="text-muted-foreground hover:text-foreground transition-colors"
+                >
+                  Settings
+                </Link>
+              </li>
+            </ul>
+          </div>
+
+          <div>
+            <h3 className="text-sm font-semibold">Overview</h3>
+            <ul className="mt-3 space-y-2 text-sm">
               <li>
                 <Link
                   href="/#how-it-works"
@@ -44,15 +74,9 @@ export function Footer() {
                   href="/#features"
                   className="text-muted-foreground hover:text-foreground transition-colors"
                 >
-                  Features
+                  Capabilities
                 </Link>
               </li>
-            </ul>
-          </div>
-
-          <div>
-            <h3 className="text-sm font-semibold">Resources</h3>
-            <ul className="mt-3 space-y-2 text-sm">
               <li>
                 <Link
                   href="/#example-savings"
@@ -75,7 +99,7 @@ export function Footer() {
 
         <div className="border-border/60 text-muted-foreground mt-10 flex flex-col items-center justify-between gap-2 border-t pt-6 text-xs sm:flex-row">
           <p>&copy; 2026 {APP_NAME}. All rights reserved.</p>
-          <p>Built for transparent AI infrastructure economics.</p>
+          <p>Deterministic LLM cost intelligence.</p>
         </div>
       </div>
     </footer>

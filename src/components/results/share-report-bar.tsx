@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useSyncExternalStore } from "react";
-import { Check, Copy, Share2 } from "lucide-react";
+import { Check, Copy, Printer, Share2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 interface ShareReportBarProps {
@@ -94,6 +94,17 @@ export function ShareReportBar({
             Share
           </Button>
         )}
+
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          onClick={() => window.print()}
+          className="gap-1.5 print:hidden"
+        >
+          <Printer className="h-4 w-4" aria-hidden="true" />
+          Print
+        </Button>
       </div>
 
       {shareFeedback && (
