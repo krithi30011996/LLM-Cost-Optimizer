@@ -117,14 +117,59 @@ See [TESTS.md](file:///c:/Users/KAVIPRIYA/OneDrive/Desktop/LLM%20Cost%20Optimize
 
 ---
 
-## Deployment Instructions (Vercel)
+## Deployment Instructions (Vercel & PostgreSQL)
+
+### 1. PostgreSQL (Neon) Setup
+
+1. Create a PostgreSQL project on **Neon** (or any managed PostgreSQL 15+ host).
+2. Copy the **pooled** connection string (`?sslmode=require`) for runtime queries (`DATABASE_URL`).
+3. Keep `DATABASE_URL` server-only; never prefix it with `NEXT_PUBLIC_`.
+
+### 2. Production Database Setup
+
+Without deleting or resetting existing data, generate the Prisma client and apply the schema to your production database:
+
+```bash
+# Generate Prisma Client (also runs automatically via package.json postinstall)
+npx prisma generate
+
+# Validate schema and push tables/indexes to production PostgreSQL
+npx prisma validate
+npx prisma db push
+```
+
+> If you adopt versioned SQL migrations later, use `npx prisma migrate deploy` in CI/CD instead of `prisma db push`.
+
+### 3. Environment Variable Configuration (Vercel)
+
+In **Vercel Project Settings → Environment Variables**, configure the variables listed in `.env.example`:
+
+| Variable                   | Scope       | Required                  | Description                                                   |
+| -------------------------- | ----------- | ------------------------- | ------------------------------------------------------------- |
+| `DATABASE_URL`             | Server-only | Yes (for reports/rate DB) | Neon PostgreSQL pooled connection string                      |
+| `GEMINI_API_KEY`           | Server-only | Yes (for AI intake)       | Google Gemini API key                                         |
+| `GEMINI_MODEL`             | Server-only | No                        | Defaults to `gemini-2.5-flash`                                |
+| `AI_DAILY_BUDGET_USD`      | Server-only | No                        | Daily Gemini spend cap in USD (default `1.00`)                |
+| `AI_RATE_LIMIT_PER_MINUTE` | Server-only | No                        | Per-IP AI intake requests/minute (default `10`)               |
+| `LEAD_RATE_LIMIT_PER_15M`  | Server-only | No                        | Per-IP lead submissions per 15 minutes (default `5`)          |
+| `RESEND_API_KEY`           | Server-only | Yes (for email delivery)  | Resend API key                                                |
+| `RESEND_FROM_EMAIL`        | Server-only | Yes (for email delivery)  | Verified sender, e.g. `TokenWise <noreply@yourdomain.com>`    |
+| `NEXT_PUBLIC_APP_URL`      | Public      | Yes                       | Deployed canonical origin, e.g. `https://your-app.vercel.app` |
+
+### 4. Vercel Deployment
 
 1. Push your repository to GitHub (`main` triggers `.github/workflows/ci.yml`).
-2. Import the project in **Vercel** (`vercel.com/new`).
-3. Add all environment variables from `.env.example` in Vercel Project Settings -> Environment Variables (set `NEXT_PUBLIC_APP_URL` to your `https://<app>.vercel.app` URL).
-4. Provision a **Neon PostgreSQL** database and run `npx prisma db push` against it.
-5. Deploy (`vercel --prod` or push to `main`).
-6. Smoke-test `/`, `/analyze`, AI extraction, manual fallback, `/api/optimize`, `/api/reports/save`, email delivery, `/report/[reportId]`, and `/report/[reportId]/opengraph-image`.
+2. Import the repository at **vercel.com/new** (Framework Preset: **Next.js**).
+3. Vercel automatically runs `npm install` (which triggers `postinstall: prisma generate`) followed by `npm run build` (`next build`).
+4. Deploy and smoke-test `/`, `/analyze`, AI extraction, manual fallback, `/api/health`, `/api/optimize`, `/api/reports/save`, email delivery, `/report/[reportId]`, and `/report/[reportId]/opengraph-image`.
+
+### 5. Troubleshooting
+
+- **`PrismaClient` not found on Vercel:** Ensure `postinstall` (`prisma generate`) is present in `package.json` and `prisma7.config.ts` / `prisma/schema.prisma` are committed.
+- **Database connection errors in serverless functions:** Use Neon's **pooled** connection string (`-pooler` hostname) with `?sslmode=require` so concurrent Vercel invocations do not exhaust connections.
+- **Resend email fails while report saves:** Reports are intentionally persisted even if email delivery fails. Verify your sending domain in Resend and confirm `RESEND_FROM_EMAIL` matches a verified domain.
+- **Open Graph / canonical URLs point to `localhost:3000`:** Set `NEXT_PUBLIC_APP_URL` to your production `https://` URL in Vercel and redeploy.
+- **AI extraction disabled (`BUDGET_EXHAUSTED` or `429`):** Either the daily `AI_DAILY_BUDGET_USD` cap or per-IP `AI_RATE_LIMIT_PER_MINUTE` limit was reached; manual workload entry remains available.
 
 ---
 

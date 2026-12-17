@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   AlertCircle,
   AlertTriangle,
@@ -91,6 +91,12 @@ export function WorkloadAnalyzer() {
   const showToast = (msg: string) => {
     setToastMessage(msg);
   };
+
+  useEffect(() => {
+    if (!toastMessage) return;
+    const timer = window.setTimeout(() => setToastMessage(null), 4000);
+    return () => window.clearTimeout(timer);
+  }, [toastMessage]);
 
   const hasUnconfirmedAiLines = useMemo(
     () => formState.lines.some((l) => l.aiMeta && !l.aiMeta.confirmed),
@@ -650,6 +656,9 @@ export function WorkloadAnalyzer() {
         <OptimizationResults
           report={optimizationReport}
           lines={confirmedLines}
+          onEditWorkloads={() =>
+            formRef.current?.scrollIntoView({ behavior: "smooth" })
+          }
         />
       )}
     </div>

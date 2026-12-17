@@ -106,7 +106,7 @@ export function HeroPreview() {
               aria-selected={active}
               onClick={() => setSelectedId(item.id)}
               className={cn(
-                "rounded-md px-2 py-1.5 text-xs font-medium transition-colors",
+                "truncate rounded-md px-2 py-1.5 text-[11px] font-medium transition-colors sm:text-xs",
                 active
                   ? "bg-background text-foreground border-border/60 border shadow-xs"
                   : "text-muted-foreground hover:text-foreground"

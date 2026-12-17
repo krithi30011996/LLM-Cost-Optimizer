@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useSyncExternalStore } from "react";
-import { Check, Copy, Printer, Share2 } from "lucide-react";
+import { Check, Copy, Download, Printer, Share2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 interface ShareReportBarProps {
@@ -59,8 +59,19 @@ export function ShareReportBar({
     }
   };
 
+  const handlePrintOrPdf = (mode: "pdf" | "print") => {
+    if (typeof window !== "undefined" && typeof window.print === "function") {
+      setShareFeedback(
+        mode === "pdf"
+          ? "Opening print dialog — choose 'Save as PDF' to download."
+          : "Opening print dialog."
+      );
+      window.print();
+    }
+  };
+
   return (
-    <div className="flex flex-col items-stretch gap-2 sm:items-end">
+    <div className="flex flex-col items-stretch gap-2 sm:items-end print:hidden">
       <div className="flex flex-wrap items-center gap-2">
         <Button
           type="button"
@@ -71,7 +82,7 @@ export function ShareReportBar({
         >
           {copied ? (
             <>
-              <Check className="h-4 w-4 text-emerald-600" aria-hidden="true" />
+              <Check className="text-primary h-4 w-4" aria-hidden="true" />
               Link Copied
             </>
           ) : (
@@ -97,20 +108,32 @@ export function ShareReportBar({
 
         <Button
           type="button"
+          variant="outline"
+          size="sm"
+          onClick={() => handlePrintOrPdf("pdf")}
+          className="gap-1.5"
+        >
+          <Download className="h-4 w-4" aria-hidden="true" />
+          Download PDF
+        </Button>
+
+        <Button
+          type="button"
           variant="ghost"
           size="sm"
-          onClick={() => window.print()}
-          className="gap-1.5 print:hidden"
+          onClick={() => handlePrintOrPdf("print")}
+          className="gap-1.5"
         >
           <Printer className="h-4 w-4" aria-hidden="true" />
-          Print
+          Print Report
         </Button>
       </div>
 
       {shareFeedback && (
         <p
           role="status"
-          className="text-xs font-medium text-emerald-700 dark:text-emerald-300"
+          aria-live="polite"
+          className="text-primary text-xs font-medium"
         >
           {shareFeedback}
         </p>

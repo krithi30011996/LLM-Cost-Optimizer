@@ -14,7 +14,18 @@ const serverEnvSchema = z.object({
   AI_RATE_LIMIT_PER_MINUTE: z.coerce.number().int().positive().default(10),
   LEAD_RATE_LIMIT_PER_15M: z.coerce.number().int().positive().default(5),
   RESEND_API_KEY: z.string().min(1, "RESEND_API_KEY is required").optional(),
-  RESEND_FROM_EMAIL: z.string().email().optional(),
+  RESEND_FROM_EMAIL: z
+    .string()
+    .trim()
+    .refine(
+      (val) => {
+        const match = val.match(/^.+<([^<>]+)>$/);
+        const candidate = match ? match[1]!.trim() : val;
+        return z.string().email().safeParse(candidate).success;
+      },
+      { message: "RESEND_FROM_EMAIL must be a valid email or 'Name <email>'" }
+    )
+    .optional(),
   NEXT_PUBLIC_APP_URL: z.string().url().default("http://localhost:3000"),
   NODE_ENV: z
     .enum(["development", "test", "production"])

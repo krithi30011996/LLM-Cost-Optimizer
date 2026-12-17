@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -61,6 +61,17 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const { title, breadcrumb } = getPageMeta(pathname);
+
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setMobileOpen(false);
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [mobileOpen]);
 
   const isActive = (href: string) => {
     if (href === "/") return pathname === "/";
@@ -209,30 +220,32 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       {/* Main Content Column */}
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="border-border/60 bg-background/80 sticky top-0 z-30 flex h-16 items-center justify-between border-b px-4 backdrop-blur-md sm:px-6 print:hidden">
-          <div className="flex items-center gap-3">
+          <div className="flex min-w-0 flex-1 items-center gap-3">
             <button
               type="button"
               onClick={() => setMobileOpen(true)}
               aria-label="Open workspace menu"
-              className="text-muted-foreground hover:text-foreground border-border/60 rounded-md border p-1.5 md:hidden"
+              className="text-muted-foreground hover:text-foreground border-border/60 shrink-0 rounded-md border p-1.5 md:hidden"
             >
               <Menu className="h-4 w-4" aria-hidden="true" />
             </button>
 
-            <div>
+            <div className="min-w-0 flex-1">
               <nav
                 aria-label="Breadcrumb"
-                className="text-muted-foreground flex items-center gap-1 text-xs"
+                className="text-muted-foreground flex items-center gap-1 truncate text-xs"
               >
-                <Link href="/" className="hover:text-foreground">
+                <Link href="/" className="hover:text-foreground shrink-0">
                   {APP_NAME}
                 </Link>
-                <ChevronRight className="h-3 w-3" aria-hidden="true" />
-                <span className="text-foreground font-medium">
+                <ChevronRight className="h-3 w-3 shrink-0" aria-hidden="true" />
+                <span className="text-foreground truncate font-medium">
                   {breadcrumb}
                 </span>
               </nav>
-              <p className="text-sm font-semibold sm:text-base">{title}</p>
+              <p className="truncate text-sm font-semibold sm:text-base">
+                {title}
+              </p>
             </div>
           </div>
 

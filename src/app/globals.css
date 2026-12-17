@@ -123,9 +123,11 @@
   }
   body {
     @apply bg-background text-foreground selection:bg-primary/25 selection:text-foreground antialiased;
+    overflow-x: clip;
   }
   html {
     @apply font-sans;
+    overflow-x: clip;
   }
 }
 
