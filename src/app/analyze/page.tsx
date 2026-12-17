@@ -4,25 +4,27 @@ import { Badge } from "@/components/ui/badge";
 import { WorkloadAnalyzer } from "@/components/workload/workload-analyzer";
 
 export const metadata: Metadata = {
-  title: `Workload Analyzer — ${APP_NAME}`,
+  title: `Optimize Your AI Workloads — ${APP_NAME}`,
   description:
-    "Configure multi-line LLM workloads across providers, token volumes, prompt caching, and batching tolerance.",
+    "Understand your current AI spending and discover smarter, more cost-effective alternatives.",
 };
 
 export default function AnalyzePage() {
   return (
-    <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-12">
+    <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10">
       <div className="mb-8 max-w-3xl">
-        <Badge variant="secondary" className="mb-3">
+        <Badge
+          variant="secondary"
+          className="border-primary/20 bg-primary/10 text-primary mb-3 rounded-md border"
+        >
           Workload Analyzer
         </Badge>
         <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
-          Model Your AI Workloads
+          Optimize Your AI Workloads
         </h1>
         <p className="text-muted-foreground mt-2 text-sm leading-relaxed sm:text-base">
-          Add one or more workload lines below to capture your current provider,
-          model, token profile, quality constraints, prompt caching prefix, and
-          24-hour batching eligibility.
+          Understand your current AI spending and discover smarter, more
+          cost-effective alternatives.
         </p>
       </div>
 

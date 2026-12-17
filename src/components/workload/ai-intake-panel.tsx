@@ -19,8 +19,23 @@ import {
 } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 
-const EXAMPLE_DESCRIPTION =
-  "We run a customer support chatbot using GPT-4-class models. We process around 40,000 conversations monthly. Each request has approximately 3,000 input tokens and 500 output tokens. We also run a nightly ticket classification job handling 200,000 tickets.";
+const EXAMPLE_PROMPTS = [
+  {
+    id: "support-batch",
+    label: "Support Bot + Nightly Job",
+    text: "We run a customer support chatbot using GPT-4-class models. We process around 40,000 conversations monthly. Each request has approximately 3,000 input tokens and 500 output tokens. We also run a nightly ticket classification job handling 200,000 tickets.",
+  },
+  {
+    id: "rag-qa",
+    label: "Enterprise RAG / Q&A",
+    text: "We operate an internal knowledge Q&A assistant on Claude Sonnet handling 85,000 queries per month. Average input is 6,000 tokens (including a 4,000-token shared policy prefix) and average output is 450 tokens.",
+  },
+  {
+    id: "code-gen",
+    label: "Code Review Pipeline",
+    text: "Our CI pipeline runs automated PR code reviews using Gemini 2.5 Pro for 25,000 PRs monthly with 8,000 input tokens and 1,200 output tokens. All reviews can tolerate async batch processing within 24 hours.",
+  },
+] as const;
 
 interface AiIntakePanelProps {
   onExtracted: (result: AiExtractionResponse) => void;
@@ -78,44 +93,56 @@ export function AiIntakePanel({ onExtracted }: AiIntakePanelProps) {
   };
 
   return (
-    <Card className="border-primary/20 from-primary/[0.03] bg-gradient-to-b to-transparent shadow-xs">
+    <Card className="border-primary/25 bg-card rounded-xl shadow-xs">
       <CardHeader className="pb-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <div className="bg-primary/10 text-primary flex h-7 w-7 items-center justify-center rounded-md">
+          <div className="flex items-center gap-2.5">
+            <div className="bg-primary/10 text-primary border-primary/20 flex h-8 w-8 items-center justify-center rounded-md border">
               <Wand2 className="h-4 w-4" aria-hidden="true" />
             </div>
-            <CardTitle className="text-base sm:text-lg">
-              Describe Your Workload in Plain English
-            </CardTitle>
+            <div>
+              <CardTitle className="text-base sm:text-lg">
+                Describe with AI
+              </CardTitle>
+              <CardDescription className="text-xs sm:text-sm">
+                Paste a plain-English summary of your AI features and traffic.
+                Extracted fields require your confirmation before calculation.
+              </CardDescription>
+            </div>
           </div>
-          <Badge variant="secondary" className="font-normal">
+          <Badge
+            variant="secondary"
+            className="border-border/60 rounded-md border font-normal"
+          >
             Powered by Gemini
           </Badge>
         </div>
-        <CardDescription>
-          Paste a rough description of your AI features, traffic, and models.
-          TokenWise will extract structured workload lines for your review and
-          confirmation.
-        </CardDescription>
       </CardHeader>
 
       <CardContent className="space-y-4">
         <div className="space-y-2">
-          <div className="flex items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <Label htmlFor="ai-workload-description">
               Workload description
             </Label>
-            <button
-              type="button"
-              onClick={() => {
-                setDescription(EXAMPLE_DESCRIPTION);
-                setError(null);
-              }}
-              className="text-primary text-xs font-medium hover:underline"
-            >
-              Use example
-            </button>
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="text-muted-foreground text-[11px]">
+                Examples:
+              </span>
+              {EXAMPLE_PROMPTS.map((ex) => (
+                <button
+                  key={ex.id}
+                  type="button"
+                  onClick={() => {
+                    setDescription(ex.text);
+                    setError(null);
+                  }}
+                  className="border-border/70 bg-muted/40 hover:border-primary/40 hover:text-primary rounded-md border px-2 py-0.5 text-[11px] font-medium transition-colors"
+                >
+                  {ex.label}
+                </button>
+              ))}
+            </div>
           </div>
 
           <textarea
@@ -127,9 +154,9 @@ export function AiIntakePanel({ onExtracted }: AiIntakePanelProps) {
               setDescription(e.target.value);
               if (error) setError(null);
             }}
-            placeholder={EXAMPLE_DESCRIPTION}
+            placeholder={EXAMPLE_PROMPTS[0].text}
             aria-invalid={Boolean(error)}
-            className="border-input bg-background placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-ring/50 flex min-h-[104px] w-full rounded-md border px-3 py-2 text-sm shadow-xs transition-colors focus-visible:ring-[3px] focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50"
+            className="border-input bg-background/70 placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-ring/50 flex min-h-[112px] w-full rounded-lg border px-3.5 py-2.5 text-sm shadow-xs transition-colors focus-visible:ring-[3px] focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50"
           />
 
           <div className="text-muted-foreground flex items-center justify-between text-xs">
@@ -168,7 +195,7 @@ export function AiIntakePanel({ onExtracted }: AiIntakePanelProps) {
             type="button"
             onClick={handleAnalyze}
             disabled={isLoading || isBudgetExhausted}
-            className="gap-2"
+            className="gap-2 rounded-lg"
           >
             {isBudgetExhausted ? (
               <>Daily AI Budget Reached</>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import {
   AlertCircle,
   AlertTriangle,
@@ -11,6 +11,7 @@ import {
   SlidersHorizontal,
   Sparkles,
   Wand2,
+  X,
 } from "lucide-react";
 import { calculateMonthlyCost } from "@/lib/calculations/costCalculationService";
 import type { OptimizationReport } from "@/lib/calculations/types";
@@ -73,6 +74,7 @@ export function WorkloadAnalyzer() {
     isValidStoredForm
   );
 
+  const formRef = useRef<HTMLFormElement>(null);
   const [inputMode, setInputMode] = useState<InputMode>("both");
   const [lineErrors, setLineErrors] = useState<
     Record<string, WorkloadLineErrors>
@@ -84,6 +86,11 @@ export function WorkloadAnalyzer() {
   const [optimizationReport, setOptimizationReport] =
     useState<OptimizationReport | null>(null);
   const [confirmedLines, setConfirmedLines] = useState<WorkloadLine[]>([]);
+  const [toastMessage, setToastMessage] = useState<string | null>(null);
+
+  const showToast = (msg: string) => {
+    setToastMessage(msg);
+  };
 
   const hasUnconfirmedAiLines = useMemo(
     () => formState.lines.some((l) => l.aiMeta && !l.aiMeta.confirmed),
@@ -92,25 +99,16 @@ export function WorkloadAnalyzer() {
 
   const totals = useMemo(() => {
     let totalRequests = 0;
-    let totalInputTokens = 0;
-    let totalOutputTokens = 0;
     let estimatedMonthlyUsd = 0;
     let hasValidCost = formState.lines.length > 0;
+    const uniqueModels = new Set<string>();
 
     for (const line of formState.lines) {
+      if (line.model) uniqueModels.add(line.model);
       const reqs = Number.isFinite(line.monthlyRequests)
         ? Math.max(0, line.monthlyRequests)
         : 0;
-      const inTok = Number.isFinite(line.avgInputTokens)
-        ? Math.max(0, line.avgInputTokens)
-        : 0;
-      const outTok = Number.isFinite(line.avgOutputTokens)
-        ? Math.max(0, line.avgOutputTokens)
-        : 0;
-
       totalRequests += reqs;
-      totalInputTokens += reqs * inTok;
-      totalOutputTokens += reqs * outTok;
 
       try {
         estimatedMonthlyUsd += calculateMonthlyCost(line).totalMonthlyCostUsd;
@@ -121,11 +119,17 @@ export function WorkloadAnalyzer() {
 
     return {
       totalRequests,
-      totalInputTokens,
-      totalOutputTokens,
+      uniqueModelCount: uniqueModels.size,
       estimatedMonthlyUsd: hasValidCost ? estimatedMonthlyUsd : null,
     };
   }, [formState.lines]);
+
+  // Progress Indicator Step: 1 = Add Workloads, 2 = Configure Usage, 3 = Analyze Costs
+  const activeStep = optimizationReport
+    ? 3
+    : formState.lines.length > 0 && totals.estimatedMonthlyUsd !== null
+      ? 2
+      : 1;
 
   const handleAiExtracted = (extraction: AiExtractionResponse) => {
     setLineErrors({});
@@ -157,6 +161,9 @@ export function WorkloadAnalyzer() {
     if (inputMode === "ai") {
       setInputMode("both");
     }
+    showToast(
+      `Extracted ${mappedLines.length} workload(s). Review and confirm below.`
+    );
   };
 
   const handleAddLine = () => {
@@ -166,6 +173,7 @@ export function WorkloadAnalyzer() {
     setFormState((prev) => ({
       lines: [...prev.lines, createDefaultWorkloadLine(prev.lines.length + 1)],
     }));
+    showToast("Added new workload line.");
   };
 
   const handleUpdateLine = (id: string, updated: WorkloadLine) => {
@@ -195,6 +203,7 @@ export function WorkloadAnalyzer() {
     setFormState((prev) => ({
       lines: prev.lines.filter((line) => line.id !== id),
     }));
+    showToast("Workload line removed.");
   };
 
   const handleReset = () => {
@@ -204,6 +213,7 @@ export function WorkloadAnalyzer() {
     setAiSummary(null);
     setOptimizationReport(null);
     resetStoredForm();
+    showToast("Reset to default workload.");
   };
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
@@ -270,6 +280,7 @@ export function WorkloadAnalyzer() {
           const payload = (await res.json()) as ApiResponse<OptimizationReport>;
           if (payload.data) {
             setOptimizationReport(payload.data);
+            showToast("Optimization report calculated.");
           }
         }
       } catch {
@@ -298,62 +309,116 @@ export function WorkloadAnalyzer() {
 
   return (
     <div className="space-y-8">
-      {/* Input Method Selector */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      {/* 3-Step Progress Indicator */}
+      <nav aria-label="Analysis progress" className="grid gap-3 sm:grid-cols-3">
+        {[
+          { num: 1, title: "Add Workloads" },
+          { num: 2, title: "Configure Usage" },
+          { num: 3, title: "Analyze Costs" },
+        ].map((step) => {
+          const completed = activeStep > step.num;
+          const current = activeStep === step.num;
+          return (
+            <div
+              key={step.num}
+              className={cn(
+                "flex items-center gap-3 rounded-lg border px-4 py-2.5 text-xs transition-colors",
+                current
+                  ? "border-primary/40 bg-primary/10 text-foreground"
+                  : completed
+                    ? "border-border/70 bg-card text-foreground"
+                    : "border-border/50 bg-muted/20 text-muted-foreground"
+              )}
+            >
+              <span
+                className={cn(
+                  "flex h-6 w-6 shrink-0 items-center justify-center rounded-full font-mono text-[11px] font-semibold",
+                  current || completed
+                    ? "bg-primary text-primary-foreground"
+                    : "bg-muted text-muted-foreground"
+                )}
+              >
+                {step.num}
+              </span>
+              <span className="font-medium">{step.title}</span>
+            </div>
+          );
+        })}
+      </nav>
+
+      {/* Toast Notification */}
+      {toastMessage && (
         <div
-          role="tablist"
-          aria-label="Workload input method"
-          className="bg-muted/60 border-border/60 inline-flex rounded-lg border p-1"
+          role="status"
+          aria-live="polite"
+          className="border-primary/30 bg-card flex items-center justify-between gap-3 rounded-lg border px-4 py-2.5 text-xs shadow-sm"
         >
+          <span className="flex items-center gap-2">
+            <CheckCircle2
+              className="text-primary h-4 w-4 shrink-0"
+              aria-hidden="true"
+            />
+            {toastMessage}
+          </span>
           <button
             type="button"
-            role="tab"
-            aria-selected={inputMode === "both"}
-            onClick={() => setInputMode("both")}
-            className={cn(
-              "rounded-md px-3 py-1.5 text-xs font-medium transition-all",
-              inputMode === "both"
-                ? "bg-background text-foreground shadow-xs"
-                : "text-muted-foreground hover:text-foreground"
-            )}
+            onClick={() => setToastMessage(null)}
+            aria-label="Dismiss notification"
+            className="text-muted-foreground hover:text-foreground rounded p-0.5"
           >
-            All Views
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={inputMode === "ai"}
-            onClick={() => setInputMode("ai")}
-            className={cn(
-              "inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-all",
-              inputMode === "ai"
-                ? "bg-background text-foreground shadow-xs"
-                : "text-muted-foreground hover:text-foreground"
-            )}
-          >
-            <Wand2 className="h-3.5 w-3.5" aria-hidden="true" />
-            AI Description
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={inputMode === "manual"}
-            onClick={() => setInputMode("manual")}
-            className={cn(
-              "inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-all",
-              inputMode === "manual"
-                ? "bg-background text-foreground shadow-xs"
-                : "text-muted-foreground hover:text-foreground"
-            )}
-          >
-            <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
-            Manual Entry
+            <X className="h-3.5 w-3.5" aria-hidden="true" />
           </button>
         </div>
+      )}
 
-        <span className="text-muted-foreground text-xs">
-          Auto-saved locally in your browser
-        </span>
+      {/* Input Method Selector */}
+      <div className="grid gap-3 sm:grid-cols-2">
+        <button
+          type="button"
+          onClick={() =>
+            setInputMode(inputMode === "manual" ? "both" : "manual")
+          }
+          aria-pressed={inputMode === "manual"}
+          className={cn(
+            "flex items-start gap-3 rounded-xl border p-4 text-left transition-all",
+            inputMode === "manual"
+              ? "border-primary bg-primary/10"
+              : "border-border/70 bg-card hover:border-border"
+          )}
+        >
+          <div className="bg-primary/10 text-primary border-primary/20 flex h-9 w-9 shrink-0 items-center justify-center rounded-md border">
+            <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
+          </div>
+          <div>
+            <p className="text-sm font-semibold">Manual Entry</p>
+            <p className="text-muted-foreground mt-0.5 text-xs">
+              Configure provider cards, token volumes, and caching/batching
+              sliders directly.
+            </p>
+          </div>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setInputMode(inputMode === "ai" ? "both" : "ai")}
+          aria-pressed={inputMode === "ai"}
+          className={cn(
+            "flex items-start gap-3 rounded-xl border p-4 text-left transition-all",
+            inputMode === "ai"
+              ? "border-primary bg-primary/10"
+              : "border-border/70 bg-card hover:border-border"
+          )}
+        >
+          <div className="bg-primary/10 text-primary border-primary/20 flex h-9 w-9 shrink-0 items-center justify-center rounded-md border">
+            <Wand2 className="h-4 w-4" aria-hidden="true" />
+          </div>
+          <div>
+            <p className="text-sm font-semibold">Describe with AI</p>
+            <p className="text-muted-foreground mt-0.5 text-xs">
+              Extract structured workload lines from plain English using Gemini.
+            </p>
+          </div>
+        </button>
       </div>
 
       {inputMode !== "manual" && (
@@ -361,7 +426,12 @@ export function WorkloadAnalyzer() {
       )}
 
       {inputMode !== "ai" && (
-        <form onSubmit={handleSubmit} noValidate className="space-y-6">
+        <form
+          ref={formRef}
+          onSubmit={handleSubmit}
+          noValidate
+          className="space-y-6"
+        >
           {/* AI Review Banner */}
           {hasUnconfirmedAiLines && (
             <div
@@ -387,11 +457,11 @@ export function WorkloadAnalyzer() {
             </div>
           )}
 
-          {/* Sticky Summary & Action Bar */}
-          <div className="border-border/70 bg-card/95 sticky top-16 z-20 flex flex-col justify-between gap-4 rounded-xl border p-4 shadow-sm backdrop-blur-md sm:flex-row sm:items-center sm:p-5">
-            <div className="flex flex-wrap items-center gap-4 sm:gap-6">
+          {/* Sticky Summary Panel */}
+          <div className="border-border/70 bg-card/95 sticky top-16 z-20 flex flex-col justify-between gap-4 rounded-xl border p-4 shadow-sm backdrop-blur-md lg:flex-row lg:items-center lg:p-5">
+            <div className="grid grid-cols-2 gap-4 sm:flex sm:flex-wrap sm:items-center sm:gap-6">
               <div>
-                <p className="text-muted-foreground text-xs">Workloads</p>
+                <p className="text-muted-foreground text-xs">Total Workloads</p>
                 <p className="font-mono text-lg font-semibold">
                   {formState.lines.length}
                 </p>
@@ -407,8 +477,15 @@ export function WorkloadAnalyzer() {
               </div>
               <div className="bg-border hidden h-8 w-px sm:block" />
               <div>
+                <p className="text-muted-foreground text-xs">Selected Models</p>
+                <p className="font-mono text-lg font-semibold">
+                  {totals.uniqueModelCount}
+                </p>
+              </div>
+              <div className="bg-border hidden h-8 w-px sm:block" />
+              <div>
                 <p className="text-muted-foreground text-xs">
-                  Est. Current Spend
+                  Est. Current Cost
                 </p>
                 <p className="text-primary font-mono text-lg font-semibold">
                   {totals.estimatedMonthlyUsd !== null
@@ -442,6 +519,16 @@ export function WorkloadAnalyzer() {
                 <Plus className="h-3.5 w-3.5" aria-hidden="true" />
                 Add Workload
               </Button>
+              <Button
+                type="button"
+                size="sm"
+                disabled={isSubmitting}
+                onClick={() => formRef.current?.requestSubmit()}
+                className="gap-1.5"
+              >
+                <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+                Calculate Optimization
+              </Button>
             </div>
           </div>
 
@@ -463,17 +550,17 @@ export function WorkloadAnalyzer() {
           {confirmedAt && !formError && (
             <div
               role="status"
-              className="flex items-start gap-2.5 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-700 dark:text-emerald-300"
+              className="border-primary/30 bg-primary/10 text-foreground flex items-start gap-2.5 rounded-lg border px-4 py-3 text-sm"
             >
               <CheckCircle2
-                className="mt-0.5 h-4 w-4 shrink-0"
+                className="text-primary mt-0.5 h-4 w-4 shrink-0"
                 aria-hidden="true"
               />
               <div>
                 <p className="font-medium">
                   Workload profile confirmed &amp; validated ({confirmedAt})
                 </p>
-                <p className="text-xs opacity-90">
+                <p className="text-muted-foreground text-xs">
                   All {formState.lines.length} workload line(s) are confirmed
                   and validated.
                 </p>
@@ -489,7 +576,7 @@ export function WorkloadAnalyzer() {
                   No workload lines added
                 </CardTitle>
                 <CardDescription>
-                  Add a workload line manually or switch to AI Description to
+                  Add a workload line manually or switch to Describe with AI to
                   extract workloads from plain English.
                 </CardDescription>
               </CardHeader>
@@ -526,10 +613,11 @@ export function WorkloadAnalyzer() {
           <div className="border-border/60 flex flex-col items-stretch justify-between gap-3 border-t pt-5 sm:flex-row sm:items-center">
             <div className="flex items-center gap-2">
               <Badge variant="outline" className="font-normal">
-                Deterministic Engine
+                Auto-saved locally
               </Badge>
               <span className="text-muted-foreground text-xs">
-                Calculations run server-side after confirmation.
+                Calculations run deterministically on the server after
+                confirmation.
               </span>
             </div>
 
@@ -537,7 +625,7 @@ export function WorkloadAnalyzer() {
               type="submit"
               size="lg"
               disabled={isSubmitting}
-              className="gap-2"
+              className="gap-2 rounded-lg"
             >
               {isSubmitting ? (
                 <>
