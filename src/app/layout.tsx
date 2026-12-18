@@ -19,6 +19,10 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   title: `${APP_NAME} — ${APP_TAGLINE}`,
   description: APP_DESCRIPTION,
+  icons: {
+    icon: "/tokenwise-logo.png",
+    apple: "/tokenwise-logo.png",
+  },
 };
 
 export default function RootLayout({
