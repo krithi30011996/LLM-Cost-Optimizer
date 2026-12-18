@@ -1,182 +1,318 @@
 # TokenWise — LLM Cost Optimizer
 
-TokenWise is a full-stack SaaS web application that helps AI engineering teams analyze LLM API workloads, uncover non-overlapping cost savings across six providers, and share sanitized optimization reports.
+**Deterministic LLM cost intelligence for AI engineering teams.** Model multi-workload API traffic across six providers, quantify non-overlapping savings without double-counting, and share PII-stripped optimization reports.
 
-- **GitHub Repository:** https://github.com/krithi30011996/LLM-Cost-Optimizer
-- **Live Deployment URL:** `[Pending Vercel deployment — see Deployment Instructions below]`
-- **Demo Video Link:** `[Pending recording]`
+[![Next.js](https://img.shields.io/badge/Next.js-16.5-000000?style=flat-square&logo=nextdotjs)](https://nextjs.org/)
+[![React](https://img.shields.io/badge/React-19.3-149ECA?style=flat-square&logo=react)](https://react.dev/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-5.x-3178C6?style=flat-square&logo=typescript)](https://www.typescriptlang.org/)
+[![Prisma](https://img.shields.io/badge/Prisma-7.10-2D3748?style=flat-square&logo=prisma)](https://www.prisma.io/)
+[![PostgreSQL](https://img.shields.io/badge/PostgreSQL-Neon-4169E1?style=flat-square&logo=postgresql)](https://neon.tech/)
+[![Vitest](https://img.shields.io/badge/Vitest-49%20Passing-6E9F18?style=flat-square&logo=vitest)](https://vitest.dev/)
+
+- **Repository:** [https://github.com/krithi30011996/LLM-Cost-Optimizer](https://github.com/krithi30011996/LLM-Cost-Optimizer)
+- **Live Demo:** [https://llm-cost-optimizer-gktc.vercel.app/](https://llm-cost-optimizer-gktc.vercel.app/)
 
 ---
 
-## Target Users
+## Overview
 
-- **AI / ML Engineering Leads, Staff Engineers, and Technical Founders** at Seed–Series B startups spending **\$1,500–\$35,000+/month** on LLM APIs who need defensible, non-double-counted cost optimization plans before committing engineering sprints.
+Engineering teams running production LLM features frequently overpay due to single-model defaults, uncached repeated system prompts, synchronous execution of latency-tolerant jobs, and rough spreadsheet estimates that double-count overlapping discounts.
 
----
+**TokenWise** solves this by separating AI-assisted intake from deterministic financial math:
 
-## Screenshots
-
-> `[Pending user capture after live deployment]`
-
-1. **Landing Page (`/`):** Hero, How It Works, Features, Sample Savings Visualization, and FAQ.
-2. **Workload Analyzer (`/analyze`):** Plain-English Gemini intake, review/confirmation badges, and multi-line workload editor.
-3. **Optimization Results & Public Report (`/report/[reportId]`):** Sequential savings breakdown, Recharts spend comparison, and dynamic Open Graph social card.
+1. **Structured Workload Capture:** Teams can describe their AI workloads in plain English (extracted via Google Gemini with explicit uncertainty flags) or configure each workload line manually.
+2. **Human Confirmation Gate:** Extracted values—especially missing token counts or inferred parameters—must be reviewed and confirmed by the user before any cost calculation runs.
+3. **Sequential Optimization Engine:** A deterministic TypeScript engine evaluates six cost levers sequentially on the remaining eligible spend, eliminating double-counting while comparing verified pricing across **OpenAI**, **Anthropic**, **Google Gemini**, **Mistral**, **DeepSeek**, and **Groq** (hosted open-weight models).
 
 ---
 
 ## Key Features
 
-- **Plain-English AI Intake:** Describe workloads in natural language; Gemini extracts structured lines on the server (`POST /api/ai/extract-workload`) with `inferredFields` and `uncertainFields` flags, never silently inventing missing token counts.
-- **Deterministic 6-Step Cost Engine:** Calculates baseline spend, quality-gated model downgrades (top 3 options), provider-specific prompt caching, 24-hour batch discounts, routing optimization, and Meterline's assumed 20% committed capacity discount **sequentially** to prevent double-counting.
-- **Verified Pricing Catalog:** Covers **OpenAI**, **Anthropic**, **Google Gemini**, **Mistral**, **DeepSeek**, and **Groq** (`PRICING_SOURCES.md`, `MODEL_TIERS.md`).
-- **Honest Results:** Workloads with `< \$50/month` potential savings report as already optimized and suggest price-drop alerts; workloads `> \$1,000/month` highlight Meterline committed capacity.
-- **Lead Capture & Resend Email:** Saves reports to PostgreSQL, deduplicates repeat submissions, and emails branded summaries via Resend without losing the report if email fails.
-- **Shareable Public Reports & Dynamic OG Images:** Generates PII-stripped `/report/[reportId]` pages and `1200x630` PNG Open Graph cards.
-- **Abuse Protection:** Shared PostgreSQL-backed IP rate limiting, body-size caps, and hard daily Gemini spending limits (`AI_DAILY_BUDGET_USD`).
+- **Manual Multi-Line Workload Configuration:** Collects provider, model, monthly request volume, average input/output tokens, task type (`Chat`, `Classification/Extraction`, `Summarization`, `Code Generation`, `RAG/Q&A`, `Agentic/Multi-Step`), quality floor (`Must stay frontier`, `Good enough is fine`, `Cheapest that works`), repeated input prefix percentage, and 24-hour batch-eligible percentage, persisted automatically in `localStorage`.
+- **AI-Powered Natural-Language Extraction:** Converts plain-English workload descriptions into structured JSON via a server-side Gemini route (`POST /api/ai/extract-workload`), marking `inferredFields` and `uncertainFields` without silently inventing missing token counts.
+- **Explicit Workload Confirmation:** Prevents unvalidated or unconfirmed AI-extracted workloads from reaching the optimization engine, with full manual editing and fallback support.
+- **Multi-Provider Model Comparison:** Evaluates models from a centralized, verified pricing catalog ([PRICING_SOURCES.md](./PRICING_SOURCES.md), [MODEL_TIERS.md](./MODEL_TIERS.md)) and surfaces the top three quality-eligible alternatives with trade-offs and reasons.
+- **Sequential Cost Optimization Engine:** Applies Model Downgrade, Prompt Caching, 24-Hour Batch Processing, Intelligent Routing, and Meterline's assumed 20% Committed Capacity discount in strict order on remaining spend. Workloads with under `$50/month` potential savings are honestly flagged as already optimized.
+- **Shareable Public Reports & Dynamic Open Graph Images:** Generates unique `/report/[reportId]` URLs with PII stripped, interactive Recharts visualizations, print/PDF export, copy/native share controls, and dynamic `1200x630` PNG Open Graph cards.
+- **Lead Capture & Transactional Emails:** Saves reports to PostgreSQL, deduplicates identical submissions per email and workload hash, and sends branded report summaries via Resend without losing saved reports if email delivery fails.
+- **Abuse Protection & AI Budget Controls:** Enforces PostgreSQL-backed IP rate limiting (`RateLimitCounter`), strict request body-size caps, Zod schema validation, and a hard UTC daily Gemini spending cap (`AiDailyBudget`).
 
 ---
 
-## Tech Stack
+## Technology Stack
 
-- **Frontend:** Next.js 16 (App Router), React 19, TypeScript (strict), Tailwind CSS v4, shadcn/ui (`@base-ui/react`), Recharts, Lucide Icons
-- **Backend & Validation:** Next.js Route Handlers, Zod, deterministic TypeScript calculation services
-- **Database:** PostgreSQL (Neon) + Prisma ORM 7 (`@prisma/adapter-pg`)
-- **AI & Email:** Google Gemini API (`@google/genai`), Resend
-- **Testing & CI:** Vitest, React Testing Library, ESLint, Prettier, GitHub Actions
+| Layer              | Technologies                                                                                                                            |
+| :----------------- | :-------------------------------------------------------------------------------------------------------------------------------------- |
+| **Frontend**       | Next.js 16.5 (App Router, Cache Components), React 19, TypeScript (strict), Tailwind CSS v4, shadcn/ui (`@base-ui/react`), Lucide Icons |
+| **Visualization**  | Recharts 3                                                                                                                              |
+| **Backend & API**  | Next.js Route Handlers, Zod 4 validation, deterministic TypeScript pricing engine                                                       |
+| **Database & ORM** | PostgreSQL (Neon), Prisma ORM 7 (`@prisma/adapter-pg`, `pg`)                                                                            |
+| **AI Integration** | Google Gemini API (`@google/genai`) — server-side only                                                                                  |
+| **Email Delivery** | Resend                                                                                                                                  |
+| **Testing & CI**   | Vitest 5, React Testing Library, jsdom, ESLint 10, Prettier 3, GitHub Actions                                                           |
+| **Deployment**     | Vercel                                                                                                                                  |
 
 ---
 
-## Installation & Setup
+## Architecture
+
+TokenWise keeps all sensitive credentials, rate-limit counters, database writes, and cost calculations on the server. The browser only interacts with Next.js pages and typed JSON API routes.
+
+```mermaid
+flowchart TD
+  U["User Browser (/analyze, /reports, /pricing)"] -->|"Plain-English Input"| AI["POST /api/ai/extract-workload"]
+  AI -->|"Rate Limit & Daily Budget Check"| DB[("Neon PostgreSQL")]
+  AI -->|"Server-Side Prompt"| GM["Google Gemini API"]
+  GM -->|"Strict JSON + Uncertain Flags"| U
+
+  U -->|"Confirmed Workloads"| OPT["POST /api/optimize"]
+  OPT -->|"6-Step Sequential Engine"| CAT["Centralized Pricing Catalog"]
+  OPT -->|"Deterministic OptimizationReport"| U
+
+  U -->|"Save & Share Report"| SAVE["POST /api/reports/save"]
+  SAVE -->|"Recompute + Deduplicate + Persist"| DB
+  SAVE -->|"Transactional Summary"| RS["Resend Email API"]
+  SAVE -->|"Public Share ID"| PUB["GET /report/[reportId] + OG Image"]
+```
+
+### Primary User Workflow
+
+1. **Input:** On `/analyze`, the user enters workloads manually or describes them in plain English using **Describe with AI**.
+2. **Review & Confirm:** AI-extracted fields appear in editable workload cards with `Inferred` and `Needs confirmation` badges. Missing token counts must be supplied before submission.
+3. **Optimize:** Submitting confirmed workloads calls `POST /api/optimize`, which returns a deterministic breakdown across all six optimization levers and renders the interactive results dashboard.
+4. **Save & Share:** Submitting the optional lead form calls `POST /api/reports/save`, recalculates totals on the server, stores the report in PostgreSQL, emails a summary via Resend, and produces a shareable `/report/[reportId]` link.
+
+See [ARCHITECTURE.md](./ARCHITECTURE.md) for detailed system design and scalability notes.
+
+---
+
+## Getting Started
+
+### Prerequisites
+
+- **Node.js** 20+ (CI uses Node 22)
+- **npm** 10+
+- **PostgreSQL** database (e.g., [Neon](https://neon.tech))
+- **Google Gemini API key** (optional if testing manual workload entry only)
+- **Resend API key** (optional if testing report persistence without email delivery)
 
 ### 1. Clone and Install Dependencies
 
-```bash
+```powershell
 git clone https://github.com/krithi30011996/LLM-Cost-Optimizer.git
-cd LLM-Cost-Optimizer
+cd "LLM-Cost-Optimizer"
 npm install
 ```
 
-### 2. Environment Variables
+### 2. Configure Environment Variables
 
-Copy `.env.example` to `.env.local` (for Next.js) and `.env` (for Prisma CLI):
+Copy `.env.example` to `.env` and populate your values:
 
-```bash
-cp .env.example .env.local
+```powershell
+Copy-Item .env.example .env
 ```
 
-| Variable                   | Required        | Scope  | Description                                               |
-| :------------------------- | :-------------- | :----- | :-------------------------------------------------------- |
-| `DATABASE_URL`             | For persistence | Server | Neon PostgreSQL pooled connection string                  |
-| `GEMINI_API_KEY`           | For AI intake   | Server | Google Gemini API key                                     |
-| `GEMINI_MODEL`             | Optional        | Server | Defaults to `gemini-2.5-flash`                            |
-| `AI_DAILY_BUDGET_USD`      | Optional        | Server | Hard daily UTC Gemini spend cap (default `1.00`)          |
-| `AI_RATE_LIMIT_PER_MINUTE` | Optional        | Server | Per-IP limit on `/api/ai/extract-workload` (default `10`) |
-| `LEAD_RATE_LIMIT_PER_15M`  | Optional        | Server | Per-IP limit on `/api/reports/save` (default `5`)         |
-| `RESEND_API_KEY`           | For emails      | Server | Resend API key for transactional report emails            |
-| `RESEND_FROM_EMAIL`        | For emails      | Server | Verified sender address                                   |
-| `NEXT_PUBLIC_APP_URL`      | Yes             | Public | Canonical app URL (e.g. `http://localhost:3000`)          |
+### 3. Generate Prisma Client and Push Schema
 
-### 3. Database Setup (Neon PostgreSQL + Prisma)
-
-```bash
-npx prisma generate
-npx prisma db push
+```powershell
+npm run db:generate
+npm run db:push
 ```
 
----
+### 4. Start the Development Server
 
-## Running Client & Server
-
-### Standard (Linux / macOS / CI)
+On Linux / macOS:
 
 ```bash
-npm run dev      # Development server on http://localhost:3000
-npm run build    # Production build
-npm run start    # Production server
+npm run dev
 ```
 
-### Windows (if Smart App Control blocks native `.node` SWC binaries)
+On Windows (if Smart App Control blocks native `.node` SWC binaries, use WASM SWC bindings with webpack):
 
 ```powershell
 $env:NEXT_TEST_WASM_DIR = "$PWD\node_modules\@next\swc-wasm-nodejs"
 npx next dev --webpack
 ```
 
----
-
-## Running Tests & Quality Checks
-
-```bash
-npm run test          # Run all 49 Vitest unit & UI tests
-npm run lint          # Run ESLint
-npm run type-check    # Run TypeScript compiler (tsc --noEmit)
-npm run format:check  # Verify Prettier formatting
-```
-
-See [TESTS.md](file:///c:/Users/KAVIPRIYA/OneDrive/Desktop/LLM%20Cost%20Optimizer/TESTS.md) for the complete test matrix.
+Open [http://localhost:3000](http://localhost:3000) in your browser.
 
 ---
 
-## Deployment Instructions (Vercel & PostgreSQL)
+## Environment Variables
 
-### 1. PostgreSQL (Neon) Setup
+All environment variables are documented in [`.env.example`](./.env.example). Server-only keys are validated in [`src/lib/env.ts`](./src/lib/env.ts) and never exposed to client bundles.
 
-1. Create a PostgreSQL project on **Neon** (or any managed PostgreSQL 15+ host).
-2. Copy the **pooled** connection string (`?sslmode=require`) for runtime queries (`DATABASE_URL`).
-3. Keep `DATABASE_URL` server-only; never prefix it with `NEXT_PUBLIC_`.
+| Variable                   | Scope       | Required                 | Example / Default                                              | Description                                                    |
+| :------------------------- | :---------- | :----------------------- | :------------------------------------------------------------- | :------------------------------------------------------------- |
+| `DATABASE_URL`             | Server-only | Yes (for DB features)    | `postgresql://USER:PASSWORD@HOST/DATABASE?sslmode=verify-full` | Neon PostgreSQL pooled connection string                       |
+| `GEMINI_API_KEY`           | Server-only | Yes (for AI intake)      | `your-gemini-api-key`                                          | Google Gemini API key                                          |
+| `GEMINI_MODEL`             | Server-only | No                       | `gemini-3.5-flash-lite`                                        | Gemini model ID used for workload extraction                   |
+| `AI_DAILY_BUDGET_USD`      | Server-only | No                       | `1.00`                                                         | Hard UTC daily spending cap for Gemini extraction              |
+| `AI_RATE_LIMIT_PER_MINUTE` | Server-only | No                       | `10`                                                           | Max AI extraction requests per IP per minute                   |
+| `LEAD_RATE_LIMIT_PER_15M`  | Server-only | No                       | `5`                                                            | Max report save submissions per IP per 15 minutes              |
+| `RESEND_API_KEY`           | Server-only | Yes (for email delivery) | `re_your_resend_api_key`                                       | Resend API key for transactional emails                        |
+| `RESEND_FROM_EMAIL`        | Server-only | Yes (for email delivery) | `TokenWise <noreply@yourdomain.com>`                           | Verified sender email address                                  |
+| `NEXT_PUBLIC_APP_URL`      | Public      | Yes                      | `http://localhost:3000`                                        | Canonical application URL for report links and Open Graph tags |
 
-### 2. Production Database Setup
+---
 
-Without deleting or resetting existing data, generate the Prisma client and apply the schema to your production database:
+## Database
 
-```bash
-# Generate Prisma Client (also runs automatically via package.json postinstall)
-npx prisma generate
+TokenWise uses **Prisma ORM 7** with `@prisma/adapter-pg` and **Neon PostgreSQL**, configured in [`prisma7.config.ts`](./prisma7.config.ts) and [`prisma/schema.prisma`](./prisma/schema.prisma).
 
-# Validate schema and push tables/indexes to production PostgreSQL
+### Schema Overview
+
+- **Pricing Catalog (separate from user data):** `ProviderCatalog`, `ModelPricing`
+- **Reports & Leads:** `WorkloadReport`, `WorkloadLine`, `Lead`, `EmailDelivery`
+- **Shared Abuse Protection:** `RateLimitCounter`, `AiDailyBudget`
+
+### Database Commands
+
+```powershell
+# Generate Prisma Client into src/generated/prisma
+npm run db:generate
+
+# Validate Prisma schema
 npx prisma validate
-npx prisma db push
+
+# Push schema and indexes to PostgreSQL without resetting data
+npm run db:push
+
+# Open Prisma Studio GUI
+npm run db:studio
 ```
-
-> If you adopt versioned SQL migrations later, use `npx prisma migrate deploy` in CI/CD instead of `prisma db push`.
-
-### 3. Environment Variable Configuration (Vercel)
-
-In **Vercel Project Settings → Environment Variables**, configure the variables listed in `.env.example`:
-
-| Variable                   | Scope       | Required                  | Description                                                   |
-| -------------------------- | ----------- | ------------------------- | ------------------------------------------------------------- |
-| `DATABASE_URL`             | Server-only | Yes (for reports/rate DB) | Neon PostgreSQL pooled connection string                      |
-| `GEMINI_API_KEY`           | Server-only | Yes (for AI intake)       | Google Gemini API key                                         |
-| `GEMINI_MODEL`             | Server-only | No                        | Defaults to `gemini-2.5-flash`                                |
-| `AI_DAILY_BUDGET_USD`      | Server-only | No                        | Daily Gemini spend cap in USD (default `1.00`)                |
-| `AI_RATE_LIMIT_PER_MINUTE` | Server-only | No                        | Per-IP AI intake requests/minute (default `10`)               |
-| `LEAD_RATE_LIMIT_PER_15M`  | Server-only | No                        | Per-IP lead submissions per 15 minutes (default `5`)          |
-| `RESEND_API_KEY`           | Server-only | Yes (for email delivery)  | Resend API key                                                |
-| `RESEND_FROM_EMAIL`        | Server-only | Yes (for email delivery)  | Verified sender, e.g. `TokenWise <noreply@yourdomain.com>`    |
-| `NEXT_PUBLIC_APP_URL`      | Public      | Yes                       | Deployed canonical origin, e.g. `https://your-app.vercel.app` |
-
-### 4. Vercel Deployment
-
-1. Push your repository to GitHub (`main` triggers `.github/workflows/ci.yml`).
-2. Import the repository at **vercel.com/new** (Framework Preset: **Next.js**).
-3. Vercel automatically runs `npm install` (which triggers `postinstall: prisma generate`) followed by `npm run build` (`next build`).
-4. Deploy and smoke-test `/`, `/analyze`, AI extraction, manual fallback, `/api/health`, `/api/optimize`, `/api/reports/save`, email delivery, `/report/[reportId]`, and `/report/[reportId]/opengraph-image`.
-
-### 5. Troubleshooting
-
-- **`PrismaClient` not found on Vercel:** Ensure `postinstall` (`prisma generate`) is present in `package.json` and `prisma7.config.ts` / `prisma/schema.prisma` are committed.
-- **Database connection errors in serverless functions:** Use Neon's **pooled** connection string (`-pooler` hostname) with `?sslmode=require` so concurrent Vercel invocations do not exhaust connections.
-- **Resend email fails while report saves:** Reports are intentionally persisted even if email delivery fails. Verify your sending domain in Resend and confirm `RESEND_FROM_EMAIL` matches a verified domain.
-- **Open Graph / canonical URLs point to `localhost:3000`:** Set `NEXT_PUBLIC_APP_URL` to your production `https://` URL in Vercel and redeploy.
-- **AI extraction disabled (`BUDGET_EXHAUSTED` or `429`):** Either the daily `AI_DAILY_BUDGET_USD` cap or per-IP `AI_RATE_LIMIT_PER_MINUTE` limit was reached; manual workload entry remains available.
 
 ---
 
-## Five Important Engineering Trade-Offs
+## API Documentation
 
-1. **Sequential Cost Pipeline vs. Additive Percentages:** Applying Model Downgrade -> Prompt Caching -> Batch -> Routing -> Committed Capacity sequentially on remaining spend avoids overstating savings, at the cost of making individual lever savings order-dependent.
-2. **Explicit `null` + Human Confirmation vs. Silent AI Defaults:** Returning `null` for unstated token counts from Gemini adds a manual review step for users, but prevents hallucinated math from distorting financial reports.
-3. **PostgreSQL Shared Rate-Limit/Budget Tables vs. Redis:** Using `RateLimitCounter` and `AiDailyBudget` in Neon PostgreSQL avoids introducing a separate Redis dependency while keeping serverless instances synchronized, trading sub-millisecond Redis latency for a single indexed SQL upsert.
-4. **TypeScript Pricing Catalog + Prisma Schema Separation:** Storing verified rates in typed `src/lib/pricing/data.ts` alongside Prisma `ModelPricing` tables keeps unit tests fast and deterministic without requiring a live DB during CI, while requiring a code/DB sync when provider prices change.
-5. **Preserving Saved Reports on Email Failure:** Decoupling `WorkloadReport` persistence from Resend delivery guarantees users never lose their report if an email provider errors or `RESEND_API_KEY` is unconfigured, at the cost of needing an `EmailDelivery` audit log for retries.
+| Endpoint                   | Method | Purpose                                                                                                     | Validation & Controls                                                               |
+| :------------------------- | :----- | :---------------------------------------------------------------------------------------------------------- | :---------------------------------------------------------------------------------- |
+| `/api/health`              | `GET`  | Health check returning `{ status: "ok", service: "tokenwise", timestamp }`.                                 | Public, lightweight JSON response                                                   |
+| `/api/ai/extract-workload` | `POST` | Extracts structured workload lines from plain-English text using Gemini.                                    | `32 KB` max body, Zod schema, shared IP rate limit (`429`), daily UTC AI budget cap |
+| `/api/optimize`            | `POST` | Runs the deterministic 6-step cost optimization engine on confirmed workload lines.                         | `64 KB` max body, `WorkloadFormSchema` Zod validation                               |
+| `/api/reports/save`        | `POST` | Recalculates costs server-side, deduplicates by `(email, inputHash)`, saves report/lead, emails via Resend. | `64 KB` max body, `SaveReportRequestSchema`, shared IP rate limit (`429`)           |
+| `/api/reports/[shareId]`   | `GET`  | Retrieves a PII-stripped saved report summary by `shareId`.                                                 | `shareId` length guard (`<= 64`), excludes `Lead` and `EmailDelivery` records       |
+
+---
+
+## Testing and Code Quality
+
+All quality checks and automated tests have been verified against the current codebase:
+
+| Check          | Command                | Verified Result                              |
+| :------------- | :--------------------- | :------------------------------------------- |
+| **Formatting** | `npm run format:check` | Passed                                       |
+| **Linting**    | `npm run lint`         | Passed (`0` errors)                          |
+| **Type-Check** | `npm run type-check`   | Passed (`tsc --noEmit`, `0` errors)          |
+| **Unit & UI**  | `npm run test`         | Passed (`10` test files, `49` tests passing) |
+| **Prod Build** | `npm run build`        | Passed (`14` routes compiled cleanly)        |
+
+- **Test Documentation:** See [TESTS.md](./TESTS.md) for details on every test suite.
+- **CI Workflow:** [`.github/workflows/ci.yml`](./.github/workflows/ci.yml) runs `npm ci`, `npx prisma generate`, `format:check`, `lint`, `type-check`, `test`, and `build` on every push and pull request to `main`.
+
+---
+
+## Deployment
+
+### Vercel Deployment Steps
+
+1. Provision a **Neon PostgreSQL** database and copy the **pooled** connection string (`?sslmode=verify-full`).
+2. Push the database schema from your local environment without resetting data:
+   ```powershell
+   npx prisma generate
+   npx prisma validate
+   npx prisma db push
+   ```
+3. Import the GitHub repository in **Vercel** (`vercel.com/new`, Framework Preset: **Next.js**).
+4. Add all variables from [Environment Variables](#environment-variables) in **Vercel Project Settings -> Environment Variables**, setting `NEXT_PUBLIC_APP_URL` to your `https://<your-app>.vercel.app` URL.
+5. Deploy. Vercel runs `npm install` (which executes `postinstall: prisma generate`) followed by `npm run build`.
+
+### Troubleshooting
+
+- **`PrismaClient` missing during build:** Confirm `postinstall` (`prisma generate`) is present in `package.json`.
+- **PostgreSQL SSL warning or connection error:** Use `?sslmode=verify-full` with Neon's `-pooler` hostname.
+- **Email delivery fails while report saves:** Reports are persisted independently of Resend; verify your sending domain in Resend and check `RESEND_FROM_EMAIL`.
+- **Open Graph links point to `localhost:3000`:** Set `NEXT_PUBLIC_APP_URL` to your deployed HTTPS origin and redeploy.
+
+---
+
+## Project Structure
+
+```text
+.
+├── .github/workflows/ci.yml        # GitHub Actions CI pipeline
+├── prisma/
+│   └── schema.prisma               # PostgreSQL models, relations, and indexes
+├── public/                         # Static assets (brand logo)
+├── src/
+│   ├── app/
+│   │   ├── analyze/                # Workload Analyzer page
+│   │   ├── api/                    # Route Handlers (health, ai, optimize, reports)
+│   │   ├── pricing/                # Pricing Intelligence catalog page
+│   │   ├── report/[reportId]/      # Public PII-stripped report + dynamic OG image
+│   │   ├── reports/                # Saved reports directory & legacy redirect
+│   │   ├── settings/               # Theme & localStorage workspace settings
+│   │   ├── globals.css             # Tailwind v4 theme tokens & print/motion rules
+│   │   ├── layout.tsx              # Root layout & font configuration
+│   │   └── page.tsx                # Landing page
+│   ├── components/
+│   │   ├── charts/                 # Recharts visualizations
+│   │   ├── landing/                # Hero preview & FAQ accordion
+│   │   ├── layout/                 # Header, footer, app shell, brand logo
+│   │   ├── pricing/                # Filterable pricing catalog view
+│   │   ├── results/                # Results dashboard, lead capture, public report
+│   │   ├── ui/                     # Reusable UI primitives
+│   │   └── workload/               # AI intake panel & manual workload cards
+│   ├── constants/                  # App-wide metadata constants
+│   ├── hooks/                      # localStorage persistence hook
+│   ├── lib/
+│   │   ├── ai/                     # Gemini client, prompt builder, rate limit, budget
+│   │   ├── calculations/           # 6-step deterministic optimization engine
+│   │   ├── email/                  # Resend transactional email service
+│   │   ├── pricing/                # Centralized provider/model pricing catalog
+│   │   ├── reports/                # Report persistence & PII-stripped public loader
+│   │   ├── security/               # Request size & client IP extraction guards
+│   │   ├── utils/                  # Shared className utilities
+│   │   ├── validations/            # Zod schemas for workloads, AI intake, and leads
+│   │   ├── db.ts                   # Singleton PrismaPg client
+│   │   └── env.ts                  # Server-side Zod environment validation
+│   └── types/                      # Shared API response types
+├── tests/                          # Vitest unit & React Testing Library suites
+├── .env.example                    # Safe environment variable template
+├── ARCHITECTURE.md                 # System & database architecture documentation
+├── next.config.ts                  # Next.js 16 configuration
+├── package.json                    # Dependencies and npm scripts
+└── prisma7.config.ts               # Prisma 7 datasource configuration
+```
+
+---
+
+## Security
+
+- **Secret Isolation:** Server-only keys (`DATABASE_URL`, `GEMINI_API_KEY`, `RESEND_API_KEY`) are accessed exclusively in server modules and guarded by `typeof window !== "undefined"` runtime checks in [`src/lib/env.ts`](./src/lib/env.ts). `.env*` files are excluded via `.gitignore`.
+- **Server-Side Validation & Recalculation:** All API payloads enforce strict byte limits (`32 KB` / `64 KB`) and Zod validation. `POST /api/reports/save` recalculates all costs on the server rather than trusting client-submitted totals.
+- **Shared Rate Limiting & AI Budget Cap:** Both `/api/ai/extract-workload` and `/api/reports/save` enforce PostgreSQL-backed per-IP sliding-window rate limits, and Gemini intake stops automatically when `AI_DAILY_BUDGET_USD` is exhausted.
+- **Public Report Privacy:** `/report/[reportId]`, `/api/reports/[shareId]`, and Open Graph image generation strictly omit `Lead` emails, company names, roles, spend bands, and `EmailDelivery` records.
+
+---
+
+## Limitations and Future Improvements
+
+### Current Scope
+
+- **Static Pricing Catalog:** Model pricing is maintained in TypeScript ([`src/lib/pricing/data.ts`](./src/lib/pricing/data.ts)) with recorded verification dates and source URLs rather than live-scraped from provider pages.
+- **Assigned Heuristic Defaults:** Routing optimization uses a configurable default simple/complex traffic split, and Meterline's 20% committed capacity discount is an assignment assumption rather than a verified provider contract rate.
+- **No User Accounts:** Reports are saved anonymously via `shareId` without authentication or workspace login.
+
+### Planned Improvements
+
+- Automated pricing-catalog sync checks and price-drop alert notifications for workloads already near optimal spend.
+- Optional user authentication and team workspaces for organizing historical reports.
+- Support for CSV / OpenTelemetry log import to derive token distributions directly from production traces.
+
+---
+
+## Author
+
+Built by **Krithi** — [GitHub Profile](https://github.com/krithi30011996)
