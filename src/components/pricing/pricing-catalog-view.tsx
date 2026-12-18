@@ -9,6 +9,7 @@ import {
 } from "@/lib/pricing/data";
 import type { ProviderId } from "@/lib/pricing/schemas";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import {
   Card,
   CardContent,
@@ -97,100 +98,128 @@ export function PricingCatalogView() {
         </div>
       </div>
 
-      {/* Model Grid */}
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-        {filteredModels.map((m) => (
-          <Card
-            key={m.id}
-            className="border-border/70 hover:border-border flex flex-col justify-between transition-all"
-          >
-            <CardHeader className="pb-3">
-              <div className="flex items-center justify-between gap-2">
-                <Badge variant="outline" className="text-[11px] capitalize">
-                  {m.provider}
-                </Badge>
-                <Badge variant="secondary" className="text-[11px] capitalize">
-                  {m.quality.tier}
-                </Badge>
-              </div>
-              <CardTitle className="mt-2 text-base">{m.name}</CardTitle>
-              <CardDescription className="font-mono text-xs">
-                {m.id} · {(m.contextWindow / 1000).toLocaleString()}K context
-              </CardDescription>
-            </CardHeader>
+      {/* Model Grid or Empty State */}
+      {filteredModels.length === 0 ? (
+        <Card className="border-border border-dashed">
+          <CardHeader className="text-center">
+            <CardTitle className="text-base">
+              No models match your filters
+            </CardTitle>
+            <CardDescription>
+              Try clearing your search query or selecting All Providers.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="flex justify-center pb-6">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                setSelectedProvider("all");
+                setQuery("");
+              }}
+            >
+              Clear filters
+            </Button>
+          </CardContent>
+        </Card>
+      ) : (
+        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+          {filteredModels.map((m) => (
+            <Card
+              key={m.id}
+              className="border-border/70 hover:border-border flex flex-col justify-between transition-all"
+            >
+              <CardHeader className="pb-3">
+                <div className="flex items-center justify-between gap-2">
+                  <Badge variant="outline" className="text-[11px] capitalize">
+                    {m.provider}
+                  </Badge>
+                  <Badge variant="secondary" className="text-[11px] capitalize">
+                    {m.quality.tier}
+                  </Badge>
+                </div>
+                <CardTitle className="mt-2 text-base">{m.name}</CardTitle>
+                <CardDescription className="font-mono text-xs">
+                  {m.id} · {(m.contextWindow / 1000).toLocaleString()}K context
+                </CardDescription>
+              </CardHeader>
 
-            <CardContent className="space-y-3 text-xs">
-              <div className="bg-muted/40 grid grid-cols-2 gap-2 rounded-lg p-2.5 font-mono">
-                <div>
-                  <span className="text-muted-foreground block text-[10px]">
-                    Input / 1M
+              <CardContent className="space-y-3 text-xs">
+                <div className="bg-muted/40 grid grid-cols-2 gap-2 rounded-lg p-2.5 font-mono">
+                  <div>
+                    <span className="text-muted-foreground block text-[10px]">
+                      Input / 1M
+                    </span>
+                    <span className="font-semibold">${m.inputPricePer1M}</span>
+                  </div>
+                  <div>
+                    <span className="text-muted-foreground block text-[10px]">
+                      Output / 1M
+                    </span>
+                    <span className="font-semibold">${m.outputPricePer1M}</span>
+                  </div>
+                </div>
+
+                <div className="space-y-1">
+                  <div className="flex items-center justify-between">
+                    <span className="text-muted-foreground">
+                      Prompt Caching
+                    </span>
+                    {m.caching.supported ? (
+                      <span className="inline-flex items-center gap-1 font-mono text-emerald-500">
+                        <CheckCircle2
+                          className="h-3.5 w-3.5"
+                          aria-hidden="true"
+                        />
+                        ${m.caching.cacheReadPricePer1M}/1M read
+                      </span>
+                    ) : (
+                      <span className="text-muted-foreground inline-flex items-center gap-1">
+                        <XCircle className="h-3.5 w-3.5" aria-hidden="true" />
+                        Unsupported
+                      </span>
+                    )}
+                  </div>
+
+                  <div className="flex items-center justify-between">
+                    <span className="text-muted-foreground">24h Batch API</span>
+                    {m.batch.supported ? (
+                      <span className="inline-flex items-center gap-1 font-mono text-emerald-500">
+                        <CheckCircle2
+                          className="h-3.5 w-3.5"
+                          aria-hidden="true"
+                        />
+                        {m.batch.discountPercent}% off
+                      </span>
+                    ) : (
+                      <span className="text-muted-foreground inline-flex items-center gap-1">
+                        <XCircle className="h-3.5 w-3.5" aria-hidden="true" />
+                        Unsupported
+                      </span>
+                    )}
+                  </div>
+                </div>
+
+                <div className="border-border/50 flex items-center justify-between border-t pt-2.5">
+                  <span className="text-muted-foreground text-[11px]">
+                    Verified {PRICING_LAST_VERIFIED_DATE}
                   </span>
-                  <span className="font-semibold">${m.inputPricePer1M}</span>
+                  <a
+                    href={m.officialPricingUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-primary inline-flex items-center gap-1 text-[11px] font-medium hover:underline"
+                  >
+                    Source
+                    <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                  </a>
                 </div>
-                <div>
-                  <span className="text-muted-foreground block text-[10px]">
-                    Output / 1M
-                  </span>
-                  <span className="font-semibold">${m.outputPricePer1M}</span>
-                </div>
-              </div>
-
-              <div className="space-y-1">
-                <div className="flex items-center justify-between">
-                  <span className="text-muted-foreground">Prompt Caching</span>
-                  {m.caching.supported ? (
-                    <span className="inline-flex items-center gap-1 font-mono text-emerald-500">
-                      <CheckCircle2
-                        className="h-3.5 w-3.5"
-                        aria-hidden="true"
-                      />
-                      ${m.caching.cacheReadPricePer1M}/1M read
-                    </span>
-                  ) : (
-                    <span className="text-muted-foreground inline-flex items-center gap-1">
-                      <XCircle className="h-3.5 w-3.5" aria-hidden="true" />
-                      Unsupported
-                    </span>
-                  )}
-                </div>
-
-                <div className="flex items-center justify-between">
-                  <span className="text-muted-foreground">24h Batch API</span>
-                  {m.batch.supported ? (
-                    <span className="inline-flex items-center gap-1 font-mono text-emerald-500">
-                      <CheckCircle2
-                        className="h-3.5 w-3.5"
-                        aria-hidden="true"
-                      />
-                      {m.batch.discountPercent}% off
-                    </span>
-                  ) : (
-                    <span className="text-muted-foreground inline-flex items-center gap-1">
-                      <XCircle className="h-3.5 w-3.5" aria-hidden="true" />
-                      Unsupported
-                    </span>
-                  )}
-                </div>
-              </div>
-
-              <div className="border-border/50 flex items-center justify-between border-t pt-2.5">
-                <span className="text-muted-foreground text-[11px]">
-                  Verified {PRICING_LAST_VERIFIED_DATE}
-                </span>
-                <a
-                  href={m.officialPricingUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-primary inline-flex items-center gap-1 text-[11px] font-medium hover:underline"
-                >
-                  Source
-                  <ExternalLink className="h-3 w-3" aria-hidden="true" />
-                </a>
-              </div>
-            </CardContent>
-          </Card>
-        ))}
-      </div>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

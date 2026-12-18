@@ -92,6 +92,9 @@ describe("Public Report Metadata & Dynamic Open Graph Image", () => {
     vi.doMock("@/components/results/optimization-results", () => ({
       OptimizationResults: () => null,
     }));
+    vi.doMock("@/components/results/public-report-view", () => ({
+      PublicReportView: () => null,
+    }));
     vi.doMock("@/components/results/share-report-bar", () => ({
       ShareReportBar: () => null,
     }));
@@ -116,6 +119,7 @@ describe("Public Report Metadata & Dynamic Open Graph Image", () => {
     expect(meta.twitter).toMatchObject({ card: "summary_large_image" });
     vi.doUnmock("@/lib/reports/get-public-report");
     vi.doUnmock("@/components/results/optimization-results");
+    vi.doUnmock("@/components/results/public-report-view");
     vi.doUnmock("@/components/results/share-report-bar");
   }, 15000);
 
@@ -123,6 +127,9 @@ describe("Public Report Metadata & Dynamic Open Graph Image", () => {
     vi.resetModules();
     vi.doMock("@/components/results/optimization-results", () => ({
       OptimizationResults: () => null,
+    }));
+    vi.doMock("@/components/results/public-report-view", () => ({
+      PublicReportView: () => null,
     }));
     vi.doMock("@/components/results/share-report-bar", () => ({
       ShareReportBar: () => null,

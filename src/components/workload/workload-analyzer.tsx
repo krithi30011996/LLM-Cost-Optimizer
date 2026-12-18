@@ -282,12 +282,18 @@ export function WorkloadAnalyzer() {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ lines: result.data.lines }),
         });
-        if (res.ok) {
+        if (res && res.ok) {
           const payload = (await res.json()) as ApiResponse<OptimizationReport>;
           if (payload.data) {
             setOptimizationReport(payload.data);
             showToast("Optimization report calculated.");
           }
+        } else if (res && !res.ok) {
+          const payload = (await res.json()) as ApiResponse<OptimizationReport>;
+          setFormError(
+            payload.error?.message ??
+              "Could not calculate optimization report. Please try again."
+          );
         }
       } catch {
         // Confirmation still succeeds; results panel is omitted if /api/optimize is unreachable
