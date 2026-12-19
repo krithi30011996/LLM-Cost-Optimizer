@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import {
   AlertCircle,
   AlertTriangle,
@@ -33,13 +34,35 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { OptimizationResults } from "@/components/results/optimization-results";
 import { AiIntakePanel } from "@/components/workload/ai-intake-panel";
 import {
   WorkloadLineCard,
   type WorkloadLineErrors,
 } from "@/components/workload/workload-line-card";
 import { cn } from "@/lib/utils";
+
+const OptimizationResults = dynamic(
+  () =>
+    import("@/components/results/optimization-results").then(
+      (mod) => mod.OptimizationResults
+    ),
+  {
+    ssr: false,
+    loading: () => (
+      <Card className="border-border/70">
+        <CardContent className="flex items-center justify-center gap-3 py-12">
+          <Loader2
+            className="text-muted-foreground h-5 w-5 animate-spin"
+            aria-hidden="true"
+          />
+          <span className="text-muted-foreground text-sm">
+            Loading optimization dashboard...
+          </span>
+        </CardContent>
+      </Card>
+    ),
+  }
+);
 
 const STORAGE_KEY = "tokenwise:workload-form:v1";
 
@@ -224,6 +247,7 @@ export function WorkloadAnalyzer() {
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    if (isSubmitting) return;
     setIsSubmitting(true);
     setFormError(null);
     setLineErrors({});
@@ -276,11 +300,14 @@ export function WorkloadAnalyzer() {
       setConfirmedLines(result.data.lines);
       setConfirmedAt(new Date().toLocaleTimeString());
 
+      const controller = new AbortController();
+      const timeoutId = window.setTimeout(() => controller.abort(), 15_000);
       try {
         const res = await fetch("/api/optimize", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ lines: result.data.lines }),
+          signal: controller.signal,
         });
         if (res && res.ok) {
           const payload = (await res.json()) as ApiResponse<OptimizationReport>;
@@ -295,8 +322,15 @@ export function WorkloadAnalyzer() {
               "Could not calculate optimization report. Please try again."
           );
         }
-      } catch {
-        // Confirmation still succeeds; results panel is omitted if /api/optimize is unreachable
+      } catch (err) {
+        if (err instanceof DOMException && err.name === "AbortError") {
+          setFormError(
+            "Optimization request timed out. Please try again shortly."
+          );
+        }
+        // Otherwise confirmation still succeeds; results panel is omitted if /api/optimize is unreachable
+      } finally {
+        window.clearTimeout(timeoutId);
       }
     } finally {
       setIsSubmitting(false);

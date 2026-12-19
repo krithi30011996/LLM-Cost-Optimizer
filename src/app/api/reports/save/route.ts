@@ -13,7 +13,20 @@ const MAX_BODY_BYTES = 64 * 1024; // 64 KB
 const FIFTEEN_MINUTES_MS = 15 * 60 * 1000;
 
 export async function POST(request: NextRequest) {
-  const env = getServerEnv();
+  let env;
+  try {
+    env = getServerEnv();
+  } catch {
+    return NextResponse.json(
+      {
+        error: {
+          code: "CONFIG_ERROR",
+          message: "Server environment configuration is invalid.",
+        },
+      },
+      { status: 500 }
+    );
+  }
   const clientIp = getClientIp(request);
 
   // 1. Shared IP-based rate limiting on lead submission

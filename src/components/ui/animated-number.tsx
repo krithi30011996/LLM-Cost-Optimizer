@@ -33,12 +33,14 @@ export function AnimatedNumber({
 
     if (prefersReduced || durationMs <= 0) {
       prevValueRef.current = value;
-      return;
+      const rafId = requestAnimationFrame(() => setDisplayValue(value));
+      return () => cancelAnimationFrame(rafId);
     }
 
     const startValue = prevValueRef.current;
     const delta = value - startValue;
     if (Math.abs(delta) < 0.001) {
+      prevValueRef.current = value;
       return;
     }
 

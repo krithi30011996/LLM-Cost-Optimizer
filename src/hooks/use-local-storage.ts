@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useSyncExternalStore } from "react";
+import { useCallback, useMemo, useSyncExternalStore } from "react";
 
 interface UseLocalStorageResult<T> {
   value: T;
@@ -58,17 +58,20 @@ export function useLocalStorage<T>(
     () => null
   );
 
-  let value = defaultValue;
-  if (rawSnapshot !== null) {
+  const value = useMemo(() => {
+    if (rawSnapshot === null) {
+      return defaultValue;
+    }
     try {
       const parsed: unknown = JSON.parse(rawSnapshot);
       if (!validate || validate(parsed)) {
-        value = parsed as T;
+        return parsed as T;
       }
     } catch {
-      value = defaultValue;
+      // Ignore malformed stored JSON and fall back to defaultValue
     }
-  }
+    return defaultValue;
+  }, [rawSnapshot, defaultValue, validate]);
 
   const setValue = useCallback(
     (updater: T | ((prev: T) => T)) => {

@@ -20,7 +20,20 @@ const MAX_AI_BODY_BYTES = 32 * 1024; // 32 KB
 const ONE_MINUTE_MS = 60_000;
 
 export async function POST(request: NextRequest) {
-  const env = getServerEnv();
+  let env;
+  try {
+    env = getServerEnv();
+  } catch {
+    return NextResponse.json(
+      {
+        error: {
+          code: "CONFIG_ERROR",
+          message: "Server environment configuration is invalid.",
+        },
+      },
+      { status: 500 }
+    );
+  }
   const clientIp = getClientIp(request);
 
   // 1. Shared server-side rate limiting

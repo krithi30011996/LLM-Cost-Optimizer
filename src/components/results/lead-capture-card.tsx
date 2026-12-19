@@ -51,6 +51,7 @@ export function LeadCaptureCard({ lines }: LeadCaptureCardProps) {
 
   const handleSave = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    if (isSubmitting) return;
     setError(null);
 
     const parsed = LeadSchema.safeParse({

@@ -50,7 +50,7 @@ export function AiIntakePanel({ onExtracted }: AiIntakePanelProps) {
   const trimmedLength = description.trim().length;
 
   const handleAnalyze = async () => {
-    if (isBudgetExhausted) return;
+    if (isLoading || isBudgetExhausted) return;
     setError(null);
 
     if (trimmedLength < AI_INTAKE_MIN_CHARS) {
@@ -61,11 +61,14 @@ export function AiIntakePanel({ onExtracted }: AiIntakePanelProps) {
     }
 
     setIsLoading(true);
+    const controller = new AbortController();
+    const timeoutId = window.setTimeout(() => controller.abort(), 35_000);
     try {
       const response = await fetch("/api/ai/extract-workload", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ description }),
+        signal: controller.signal,
       });
 
       const payload =
@@ -83,11 +86,18 @@ export function AiIntakePanel({ onExtracted }: AiIntakePanelProps) {
       }
 
       onExtracted(payload.data);
-    } catch {
-      setError(
-        "Network error while contacting the AI extraction service. You can continue using the manual workload form below."
-      );
+    } catch (err) {
+      if (err instanceof DOMException && err.name === "AbortError") {
+        setError(
+          "AI extraction timed out. Please retry or use the manual workload form below."
+        );
+      } else {
+        setError(
+          "Network error while contacting the AI extraction service. You can continue using the manual workload form below."
+        );
+      }
     } finally {
+      window.clearTimeout(timeoutId);
       setIsLoading(false);
     }
   };

@@ -9,7 +9,20 @@ interface RateLimitBucket {
 }
 
 const WINDOW_MS = 60_000;
+const MAX_MEMORY_BUCKETS = 1_000;
 const buckets = new Map<string, RateLimitBucket>();
+
+function pruneExpiredBuckets(cutoff: number): void {
+  if (buckets.size <= MAX_MEMORY_BUCKETS) return;
+  for (const [k, entry] of buckets.entries()) {
+    const active = entry.timestamps.filter((ts) => ts > cutoff);
+    if (active.length === 0) {
+      buckets.delete(k);
+    } else {
+      entry.timestamps = active;
+    }
+  }
+}
 
 export interface RateLimitResult {
   allowed: boolean;
@@ -27,6 +40,7 @@ export function checkAiRateLimit(
   windowMs = WINDOW_MS
 ): RateLimitResult {
   const cutoff = now - windowMs;
+  pruneExpiredBuckets(cutoff);
   const bucket = buckets.get(clientKey) ?? { timestamps: [] };
   bucket.timestamps = bucket.timestamps.filter((ts) => ts > cutoff);
 
